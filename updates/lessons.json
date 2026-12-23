@@ -1,0 +1,1334 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-12-23T18:55:00+02:00",
+  "lessons": [
+    {
+      "date": "2026-12-15",
+      "title": "El cuerpo humano",
+      "words": [
+        [
+          "רֹאשׁ",
+          "Cabeza",
+          "Sustantivo",
+          "Masculino · plural: רָאשִׁים",
+          "כּוֹאֵב לִי הָרֹאשׁ.",
+          "Me duele la cabeza."
+        ],
+        [
+          "פָּנִים",
+          "Cara / rostro",
+          "Sustantivo",
+          "Masculino plural · sin singular de uso habitual",
+          "אֲנִי שׁוֹטֵף אֶת הַפָּנִים.",
+          "Me lavo la cara."
+        ],
+        [
+          "עַיִן",
+          "Ojo",
+          "Sustantivo",
+          "Femenino · plural: עֵינַיִם",
+          "יֵשׁ לִי שְׁתֵּי עֵינַיִם.",
+          "Tengo dos ojos."
+        ],
+        [
+          "אֹזֶן",
+          "Oreja / oído",
+          "Sustantivo",
+          "Femenino · plural: אָזְנַיִם",
+          "יֵשׁ לִי שְׁתֵּי אָזְנַיִם.",
+          "Tengo dos orejas."
+        ],
+        [
+          "אַף",
+          "Nariz",
+          "Sustantivo",
+          "Masculino · plural: אַפִּים",
+          "יֵשׁ לִי אַף קָטָן.",
+          "Tengo una nariz pequeña."
+        ],
+        [
+          "פֶּה",
+          "Boca",
+          "Sustantivo",
+          "Masculino · plural: פִּיּוֹת",
+          "הַפֶּה פָּתוּחַ.",
+          "La boca está abierta."
+        ],
+        [
+          "צַוָּאר",
+          "Cuello",
+          "Sustantivo",
+          "Masculino · plural: צַוָּארִים",
+          "כּוֹאֵב לִי הַצַּוָּאר.",
+          "Me duele el cuello."
+        ],
+        [
+          "כָּתֵף",
+          "Hombro",
+          "Sustantivo",
+          "Femenino · plural: כְּתֵפַיִם",
+          "כּוֹאֶבֶת לִי הַכָּתֵף.",
+          "Me duele el hombro."
+        ],
+        [
+          "יָד",
+          "Mano / brazo",
+          "Sustantivo",
+          "Femenino · plural: יָדַיִם",
+          "אֲנִי מֵרִים אֶת הַיָּד.",
+          "Levanto la mano."
+        ],
+        [
+          "רֶגֶל",
+          "Pierna / pie",
+          "Sustantivo",
+          "Femenino · plural: רַגְלַיִם",
+          "הָרַגְלַיִם חֲזָקוֹת.",
+          "Las piernas son fuertes."
+        ],
+        [
+          "חָזָק",
+          "Fuerte",
+          "Adjetivo",
+          "M. sg. חָזָק · F. sg. חֲזָקָה\nM. pl. חֲזָקִים · F. pl. חֲזָקוֹת",
+          "יָד חֲזָקָה",
+          "Una mano fuerte."
+        ],
+        [
+          "חַלָּשׁ",
+          "Débil",
+          "Adjetivo",
+          "M. sg. חַלָּשׁ · F. sg. חַלָּשָׁה\nM. pl. חַלָּשִׁים · F. pl. חַלָּשׁוֹת",
+          "רֶגֶל חַלָּשָׁה",
+          "Una pierna débil."
+        ],
+        [
+          "נָקִי",
+          "Limpio",
+          "Adjetivo",
+          "M. sg. נָקִי · F. sg. נְקִיָּה\nM. pl. נְקִיִּים · F. pl. נְקִיּוֹת",
+          "פָּנִים נְקִיִּים",
+          "Una cara limpia."
+        ],
+        [
+          "מְלֻכְלָךְ",
+          "Sucio",
+          "Adjetivo",
+          "M. sg. מְלֻכְלָךְ · F. sg. מְלֻכְלֶכֶת\nM. pl. מְלֻכְלָכִים · F. pl. מְלֻכְלָכוֹת",
+          "יָדַיִם מְלֻכְלָכוֹת",
+          "Manos sucias."
+        ],
+        [
+          "בָּרִיא",
+          "Sano / saludable",
+          "Adjetivo",
+          "M. sg. בָּרִיא · F. sg. בְּרִיאָה\nM. pl. בְּרִיאִים · F. pl. בְּרִיאוֹת",
+          "אֲנִי בָּרִיא.",
+          "Estoy sano."
+        ],
+        [
+          "לִשְׁטֹף",
+          "Lavar / enjuagar",
+          "Verbo",
+          "Raíz: שׁ־ט־ף · פָּעַל\nשׁוֹטֵף / שׁוֹטֶפֶת / שׁוֹטְפִים / שׁוֹטְפוֹת",
+          "אֲנִי שׁוֹטֵף אֶת הַיָּדַיִם.",
+          "Me lavo las manos."
+        ],
+        [
+          "לְהָרִים",
+          "Levantar",
+          "Verbo",
+          "Raíz: ר־ו־ם · הִפְעִיל\nמֵרִים / מְרִימָה / מְרִימִים / מְרִימוֹת",
+          "אֲנִי מֵרִים אֶת הַיָּד.",
+          "Levanto la mano."
+        ],
+        [
+          "לְהָזִיז",
+          "Mover",
+          "Verbo",
+          "Raíz: ז־ו־ז · הִפְעִיל\nמֵזִיז / מְזִיזָה / מְזִיזִים / מְזִיזוֹת",
+          "אֲנִי מֵזִיז אֶת הָרֶגֶל.",
+          "Muevo la pierna."
+        ],
+        [
+          "לִנְשֹׁם",
+          "Respirar",
+          "Verbo",
+          "Raíz: נ־שׁ־ם · פָּעַל\nנוֹשֵׁם / נוֹשֶׁמֶת / נוֹשְׁמִים / נוֹשְׁמוֹת",
+          "אֲנִי נוֹשֵׁם דֶּרֶךְ הָאַף.",
+          "Respiro por la nariz."
+        ],
+        [
+          "לִסְגֹּר",
+          "Cerrar",
+          "Verbo",
+          "Raíz: ס־ג־ר · פָּעַל\nסוֹגֵר / סוֹגֶרֶת / סוֹגְרִים / סוֹגְרוֹת",
+          "אֲנִי סוֹגֵר אֶת הָעֵינַיִם.",
+          "Cierro los ojos."
+        ]
+      ]
+    },
+    {
+      "date": "2026-12-16",
+      "title": "El cuerpo humano II",
+      "words": [
+        [
+          "גַּב",
+          "Espalda",
+          "Sustantivo",
+          "Masculino · plural: גַּבִּים",
+          "הַגַּב שֶׁלִּי חָזָק.",
+          "Mi espalda es fuerte."
+        ],
+        [
+          "חָזֶה",
+          "Pecho",
+          "Sustantivo",
+          "Masculino · plural: חָזוֹת",
+          "כּוֹאֵב לִי הֶחָזֶה.",
+          "Me duele el pecho."
+        ],
+        [
+          "בֶּטֶן",
+          "Abdomen / barriga",
+          "Sustantivo",
+          "Femenino · plural: בְּטָנִים",
+          "הַבֶּטֶן שֶׁלִּי חֲזָקָה.",
+          "Mi abdomen es fuerte."
+        ],
+        [
+          "בֶּרֶךְ",
+          "Rodilla",
+          "Sustantivo",
+          "Femenino · plural: בִּרְכַּיִם",
+          "כּוֹאֶבֶת לִי הַבֶּרֶךְ.",
+          "Me duele la rodilla."
+        ],
+        [
+          "מַרְפֵּק",
+          "Codo",
+          "Sustantivo",
+          "Masculino · plural: מַרְפְּקִים",
+          "אֲנִי מֵזִיז אֶת הַמַּרְפֵּק.",
+          "Muevo el codo."
+        ],
+        [
+          "אֶצְבַּע",
+          "Dedo",
+          "Sustantivo",
+          "Femenino · plural: אֶצְבָּעוֹת",
+          "הָאֶצְבַּע נְקִיָּה.",
+          "El dedo está limpio."
+        ],
+        [
+          "שֵׁן",
+          "Diente",
+          "Sustantivo",
+          "Femenino · plural: שִׁנַּיִם",
+          "הַשִּׁנַּיִם שֶׁלִּי נְקִיּוֹת.",
+          "Mis dientes están limpios."
+        ],
+        [
+          "לָשׁוֹן",
+          "Lengua",
+          "Sustantivo",
+          "Femenino · plural: לְשׁוֹנוֹת",
+          "הַלָּשׁוֹן שֶׁלִּי אֲדֻמָּה.",
+          "Mi lengua es roja."
+        ],
+        [
+          "לֵב",
+          "Corazón",
+          "Sustantivo",
+          "Masculino · plural: לְבָבוֹת / לִבּוֹת",
+          "הַלֵּב שֶׁלִּי בָּרִיא.",
+          "Mi corazón está sano."
+        ],
+        [
+          "שְׁרִיר",
+          "Músculo",
+          "Sustantivo",
+          "Masculino · plural: שְׁרִירִים",
+          "יֵשׁ לִי שְׁרִירִים חֲזָקִים.",
+          "Tengo músculos fuertes."
+        ],
+        [
+          "גָּדוֹל",
+          "Grande",
+          "Adjetivo",
+          "M. sg. גָּדוֹל · F. sg. גְּדוֹלָה\nM. pl. גְּדוֹלִים · F. pl. גְּדוֹלוֹת",
+          "יֵשׁ לִי יָדַיִם גְּדוֹלוֹת.",
+          "Tengo manos grandes."
+        ],
+        [
+          "קָטָן",
+          "Pequeño",
+          "Adjetivo",
+          "M. sg. קָטָן · F. sg. קְטַנָּה\nM. pl. קְטַנִּים · F. pl. קְטַנּוֹת",
+          "יֵשׁ לִי אַף קָטָן.",
+          "Tengo una nariz pequeña."
+        ],
+        [
+          "עָיֵף",
+          "Cansado",
+          "Adjetivo",
+          "M. sg. עָיֵף · F. sg. עֲיֵפָה\nM. pl. עֲיֵפִים · F. pl. עֲיֵפוֹת",
+          "אֲנִי עָיֵף.",
+          "Estoy cansado."
+        ],
+        [
+          "אָדֹם",
+          "Rojo",
+          "Adjetivo",
+          "M. sg. אָדֹם · F. sg. אֲדֻמָּה\nM. pl. אֲדֻמִּים · F. pl. אֲדֻמּוֹת",
+          "הַלָּשׁוֹן אֲדֻמָּה.",
+          "La lengua es roja."
+        ],
+        [
+          "לָבָן",
+          "Blanco",
+          "Adjetivo",
+          "M. sg. לָבָן · F. sg. לְבָנָה\nM. pl. לְבָנִים · F. pl. לְבָנוֹת",
+          "הַשִּׁנַּיִם לְבָנוֹת.",
+          "Los dientes son blancos."
+        ],
+        [
+          "לְצַחְצֵחַ",
+          "Cepillar / pulir",
+          "Verbo",
+          "Raíz: צ־ח־צ־ח · פִּעֵל\nמְצַחְצֵחַ / מְצַחְצַחַת / מְצַחְצְחִים / מְצַחְצְחוֹת",
+          "אֲנִי מְצַחְצֵחַ שִׁנַּיִם.",
+          "Me cepillo los dientes."
+        ],
+        [
+          "לְהִתְאַמֵּן",
+          "Entrenar",
+          "Verbo",
+          "Raíz: א־מ־ן · הִתְפַּעֵל\nמִתְאַמֵּן / מִתְאַמֶּנֶת / מִתְאַמְּנִים / מִתְאַמְּנוֹת",
+          "אֲנִי מִתְאַמֵּן כָּל יוֹם.",
+          "Entreno todos los días."
+        ],
+        [
+          "לְכוֹפֵף",
+          "Doblar / flexionar",
+          "Verbo",
+          "Raíz: כ־פ־ף · פִּעֵל\nמְכוֹפֵף / מְכוֹפֶפֶת / מְכוֹפְפִים / מְכוֹפְפוֹת",
+          "אֲנִי מְכוֹפֵף אֶת הַבִּרְכַּיִם.",
+          "Flexiono las rodillas."
+        ],
+        [
+          "לָנוּחַ",
+          "Descansar",
+          "Verbo",
+          "Raíz: נ־ו־ח · פָּעַל\nנָח / נָחָה / נָחִים / נָחוֹת",
+          "אֲנִי נָח כִּי אֲנִי עָיֵף.",
+          "Descanso porque estoy cansado."
+        ],
+        [
+          "לִפְתֹּחַ",
+          "Abrir",
+          "Verbo",
+          "Raíz: פ־ת־ח · פָּעַל\nפּוֹתֵחַ / פּוֹתַחַת / פּוֹתְחִים / פּוֹתְחוֹת",
+          "אֲנִי פּוֹתֵחַ אֶת הַפֶּה.",
+          "Abro la boca."
+        ]
+      ]
+    },
+    {
+      "date": "2026-12-17",
+      "title": "El cuerpo humano III — Salud y movimiento",
+      "words": [
+        [
+          "עוֹר",
+          "Piel",
+          "Sustantivo",
+          "Masculino · Plural: עוֹרוֹת",
+          "הָעוֹר שֶׁלִּי נָקִי.",
+          "Mi piel está limpia."
+        ],
+        [
+          "עֶצֶם",
+          "Hueso",
+          "Sustantivo",
+          "Femenino · Plural: עֲצָמוֹת",
+          "יֵשׁ לִי עֲצָמוֹת חֲזָקוֹת.",
+          "Tengo huesos fuertes."
+        ],
+        [
+          "דָּם",
+          "Sangre",
+          "Sustantivo",
+          "Masculino · Normalmente incontable",
+          "הַדָּם אָדֹם.",
+          "La sangre es roja."
+        ],
+        [
+          "מוֹחַ",
+          "Cerebro",
+          "Sustantivo",
+          "Masculino · Plural: מוֹחוֹת",
+          "הַמּוֹחַ שֶׁלִּי בָּרִיא.",
+          "Mi cerebro está sano."
+        ],
+        [
+          "רֵאָה",
+          "Pulmón",
+          "Sustantivo",
+          "Femenino · Plural: רֵאוֹת",
+          "יֵשׁ לִי שְׁתֵּי רֵאוֹת.",
+          "Tengo dos pulmones."
+        ],
+        [
+          "שֵׂעָר",
+          "Cabello",
+          "Sustantivo",
+          "Masculino · Sustantivo colectivo",
+          "הַשֵּׂעָר שֶׁלִּי קָצָר.",
+          "Mi cabello es corto."
+        ],
+        [
+          "צִפֹּרֶן",
+          "Uña",
+          "Sustantivo",
+          "Femenino · Plural: צִפָּרְנַיִם",
+          "הַצִּפָּרְנַיִם נְקִיּוֹת.",
+          "Las uñas están limpias."
+        ],
+        [
+          "שָׂפָה",
+          "Labio",
+          "Sustantivo",
+          "Femenino · Plural: שְׂפָתַיִם",
+          "הַשְּׂפָתַיִם אֲדֻמּוֹת.",
+          "Los labios son rojos."
+        ],
+        [
+          "כַּף רֶגֶל",
+          "Pie",
+          "Sustantivo",
+          "Femenino · Plural: כַּפּוֹת רַגְלַיִם",
+          "כּוֹאֶבֶת לִי כַּף הָרֶגֶל.",
+          "Me duele el pie."
+        ],
+        [
+          "שֹׁרֶשׁ כַּף הַיָּד",
+          "Muñeca",
+          "Sustantivo",
+          "Masculino · Plural: שָׁרְשֵׁי כַּפּוֹת הַיָּדַיִם",
+          "כּוֹאֵב לִי שֹׁרֶשׁ כַּף הַיָּד.",
+          "Me duele la muñeca."
+        ],
+        [
+          "אָרֹךְ",
+          "Largo",
+          "Adjetivo",
+          "M. sg. אָרֹךְ · F. sg. אֲרֻכָּה\nM. pl. אֲרֻכִּים · F. pl. אֲרֻכּוֹת",
+          "יֵשׁ לָהּ שֵׂעָר אָרֹךְ.",
+          "Ella tiene el cabello largo."
+        ],
+        [
+          "קָצָר",
+          "Corto",
+          "Adjetivo",
+          "M. sg. קָצָר · F. sg. קְצָרָה\nM. pl. קְצָרִים · F. pl. קְצָרוֹת",
+          "הַשֵּׂעָר שֶׁלִּי קָצָר.",
+          "Mi cabello es corto."
+        ],
+        [
+          "רַךְ",
+          "Blando / suave",
+          "Adjetivo",
+          "M. sg. רַךְ · F. sg. רַכָּה\nM. pl. רַכִּים · F. pl. רַכּוֹת",
+          "הָעוֹר רַךְ.",
+          "La piel es suave."
+        ],
+        [
+          "קָשֶׁה",
+          "Duro / difícil",
+          "Adjetivo",
+          "M. sg. קָשֶׁה · F. sg. קָשָׁה\nM. pl. קָשִׁים · F. pl. קָשׁוֹת",
+          "הָעֶצֶם קָשָׁה.",
+          "El hueso es duro."
+        ],
+        [
+          "חוֹלֶה",
+          "Enfermo",
+          "Adjetivo",
+          "M. sg. חוֹלֶה · F. sg. חוֹלָה\nM. pl. חוֹלִים · F. pl. חוֹלוֹת",
+          "אֲנִי חוֹלֶה וַאֲנִי נָח.",
+          "Estoy enfermo y descanso."
+        ],
+        [
+          "לָלֶכֶת",
+          "Caminar / ir",
+          "Verbo",
+          "Raíz: ה־ל־ך · Binyán: פָּעַל\nהוֹלֵךְ / הוֹלֶכֶת / הוֹלְכִים / הוֹלְכוֹת",
+          "אֲנִי הוֹלֵךְ כָּל יוֹם.",
+          "Camino todos los días."
+        ],
+        [
+          "לָרוּץ",
+          "Correr",
+          "Verbo",
+          "Raíz: ר־ו־ץ · Binyán: פָּעַל\nרָץ / רָצָה / רָצִים / רָצוֹת",
+          "אֲנִי רָץ כָּל יוֹם.",
+          "Corro todos los días."
+        ],
+        [
+          "לִקְפֹּץ",
+          "Saltar",
+          "Verbo",
+          "Raíz: ק־פ־ץ · Binyán: פָּעַל\nקוֹפֵץ / קוֹפֶצֶת / קוֹפְצִים / קוֹפְצוֹת",
+          "אֲנִי קוֹפֵץ.",
+          "Salto."
+        ],
+        [
+          "לִמְתֹּחַ",
+          "Estirar",
+          "Verbo",
+          "Raíz: מ־ת־ח · Binyán: פָּעַל\nמוֹתֵחַ / מוֹתַחַת / מוֹתְחִים / מוֹתְחוֹת",
+          "אֲנִי מוֹתֵחַ אֶת הַשְּׁרִירִים.",
+          "Estiro los músculos."
+        ],
+        [
+          "לִישֹׁן",
+          "Dormir",
+          "Verbo",
+          "Raíz: י־שׁ־ן · Binyán: פָּעַל\nיָשֵׁן / יְשֵׁנָה / יְשֵׁנִים / יְשֵׁנוֹת",
+          "אֲנִי יָשֵׁן כִּי אֲנִי עָיֵף.",
+          "Duermo porque estoy cansado."
+        ]
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "title": "La casa",
+      "words": [
+        [
+          "בַּיִת",
+          "Casa",
+          "Sustantivo",
+          "Masculino · Plural: בָּתִּים",
+          "הַבַּיִת שֶׁלִּי גָּדוֹל.",
+          "Mi casa es grande."
+        ],
+        [
+          "דִּירָה",
+          "Departamento",
+          "Sustantivo",
+          "Femenino · Plural: דִּירוֹת",
+          "הַדִּירָה שֶׁלִּי קְטַנָּה.",
+          "Mi departamento es pequeño."
+        ],
+        [
+          "חֶדֶר",
+          "Habitación",
+          "Sustantivo",
+          "Masculino · Plural: חֲדָרִים",
+          "הַחֶדֶר שֶׁלִּי נָקִי.",
+          "Mi habitación está limpia."
+        ],
+        [
+          "מִטְבָּח",
+          "Cocina",
+          "Sustantivo",
+          "Masculino · Plural: מִטְבָּחִים",
+          "אֲנִי מְבַשֵּׁל בַּמִּטְבָּח.",
+          "Cocino en la cocina."
+        ],
+        [
+          "סָלוֹן",
+          "Sala de estar / living",
+          "Sustantivo",
+          "Masculino · Plural: סָלוֹנִים",
+          "אֲנִי נָח בַּסָּלוֹן.",
+          "Descanso en el living."
+        ],
+        [
+          "חֲדַר אַמְבַּטְיָה",
+          "Cuarto de baño",
+          "Sustantivo",
+          "Masculino · Plural: חַדְרֵי אַמְבַּטְיָה",
+          "חֲדַר הָאַמְבַּטְיָה נָקִי.",
+          "El cuarto de baño está limpio."
+        ],
+        [
+          "דֶּלֶת",
+          "Puerta",
+          "Sustantivo",
+          "Femenino · Plural: דְּלָתוֹת",
+          "אֲנִי פּוֹתֵחַ אֶת הַדֶּלֶת.",
+          "Abro la puerta."
+        ],
+        [
+          "חַלּוֹן",
+          "Ventana",
+          "Sustantivo",
+          "Masculino · Plural: חַלּוֹנוֹת",
+          "הַחַלּוֹן פָּתוּחַ.",
+          "La ventana está abierta."
+        ],
+        [
+          "קִיר",
+          "Pared",
+          "Sustantivo",
+          "Masculino · Plural: קִירוֹת",
+          "הַקִּיר לָבָן.",
+          "La pared es blanca."
+        ],
+        [
+          "רִצְפָּה",
+          "Suelo / piso",
+          "Sustantivo",
+          "Femenino · Plural: רִצְפּוֹת",
+          "אֲנִי מְנַקֶּה אֶת הָרִצְפָּה.",
+          "Limpio el piso."
+        ],
+        [
+          "פָּתוּחַ",
+          "Abierto",
+          "Adjetivo",
+          "M. sg. פָּתוּחַ · F. sg. פְּתוּחָה\nM. pl. פְּתוּחִים · F. pl. פְּתוּחוֹת",
+          "הַחַלּוֹן פָּתוּחַ.",
+          "La ventana está abierta."
+        ],
+        [
+          "סָגוּר",
+          "Cerrado",
+          "Adjetivo",
+          "M. sg. סָגוּר · F. sg. סְגוּרָה\nM. pl. סְגוּרִים · F. pl. סְגוּרוֹת",
+          "הַדֶּלֶת סְגוּרָה.",
+          "La puerta está cerrada."
+        ],
+        [
+          "מְסֻדָּר",
+          "Ordenado",
+          "Adjetivo",
+          "M. sg. מְסֻדָּר · F. sg. מְסֻדֶּרֶת\nM. pl. מְסֻדָּרִים · F. pl. מְסֻדָּרוֹת",
+          "הַחֶדֶר שֶׁלִּי מְסֻדָּר.",
+          "Mi habitación está ordenada."
+        ],
+        [
+          "מְבֻלְגָּן",
+          "Desordenado",
+          "Adjetivo",
+          "M. sg. מְבֻלְגָּן · F. sg. מְבֻלְגֶּנֶת\nM. pl. מְבֻלְגָּנִים · F. pl. מְבֻלְגָּנוֹת",
+          "הַסָּלוֹן מְבֻלְגָּן.",
+          "El living está desordenado."
+        ],
+        [
+          "נוֹחַ",
+          "Cómodo",
+          "Adjetivo",
+          "M. sg. נוֹחַ · F. sg. נוֹחָה\nM. pl. נוֹחִים · F. pl. נוֹחוֹת",
+          "הַחֶדֶר נוֹחַ.",
+          "La habitación es cómoda."
+        ],
+        [
+          "לָגוּר",
+          "Vivir / residir",
+          "Verbo",
+          "Raíz: ג־ו־ר · Binyán: פָּעַל\nגָּר / גָּרָה / גָּרִים / גָּרוֹת",
+          "אֲנִי גָּר בִּבְאֵר שֶׁבַע.",
+          "Vivo en Beer Sheva."
+        ],
+        [
+          "לְנַקּוֹת",
+          "Limpiar",
+          "Verbo",
+          "Raíz: נ־ק־ה · Binyán: פִּעֵל\nמְנַקֶּה / מְנַקָּה / מְנַקִּים / מְנַקּוֹת",
+          "אֲנִי מְנַקֶּה אֶת הַבַּיִת.",
+          "Limpio la casa."
+        ],
+        [
+          "לְסַדֵּר",
+          "Ordenar",
+          "Verbo",
+          "Raíz: ס־ד־ר · Binyán: פִּעֵל\nמְסַדֵּר / מְסַדֶּרֶת / מְסַדְּרִים / מְסַדְּרוֹת",
+          "אֲנִי מְסַדֵּר אֶת הַחֶדֶר.",
+          "Ordeno la habitación."
+        ],
+        [
+          "לְבַשֵּׁל",
+          "Cocinar",
+          "Verbo",
+          "Raíz: ב־שׁ־ל · Binyán: פִּעֵל\nמְבַשֵּׁל / מְבַשֶּׁלֶת / מְבַשְּׁלִים / מְבַשְּׁלוֹת",
+          "אֲנִי מְבַשֵּׁל כָּל יוֹם.",
+          "Cocino todos los días."
+        ],
+        [
+          "לָשֶׁבֶת",
+          "Sentarse / estar sentado",
+          "Verbo",
+          "Raíz: י־שׁ־ב · Binyán: פָּעַל\nיוֹשֵׁב / יוֹשֶׁבֶת / יוֹשְׁבִים / יוֹשְׁבוֹת",
+          "אֲנִי יוֹשֵׁב בַּסָּלוֹן.",
+          "Estoy sentado en el living."
+        ]
+      ]
+    },
+    {
+      "date": "2026-12-19",
+      "title": "La casa II — Muebles y objetos",
+      "words": [
+        [
+          "שֻׁלְחָן",
+          "Mesa",
+          "Sustantivo",
+          "Masculino · Plural: שֻׁלְחָנוֹת",
+          "הַשֻּׁלְחָן בַּמִּטְבָּח.",
+          "La mesa está en la cocina."
+        ],
+        [
+          "כִּסֵּא",
+          "Silla",
+          "Sustantivo",
+          "Masculino · Plural: כִּסְאוֹת",
+          "אֲנִי יוֹשֵׁב עַל הַכִּסֵּא.",
+          "Estoy sentado en la silla."
+        ],
+        [
+          "מִטָּה",
+          "Cama",
+          "Sustantivo",
+          "Femenino · Plural: מִטּוֹת",
+          "אֲנִי יָשֵׁן בַּמִּטָּה.",
+          "Duermo en la cama."
+        ],
+        [
+          "אָרוֹן",
+          "Armario",
+          "Sustantivo",
+          "Masculino · Plural: אֲרוֹנוֹת",
+          "הָאָרוֹן בַּחֶדֶר.",
+          "El armario está en la habitación."
+        ],
+        [
+          "סַפָּה",
+          "Sofá",
+          "Sustantivo",
+          "Femenino · Plural: סַפּוֹת",
+          "אֲנִי נָח עַל הַסַּפָּה.",
+          "Descanso en el sofá."
+        ],
+        [
+          "כָּרִית",
+          "Almohada",
+          "Sustantivo",
+          "Femenino · Plural: כָּרִיּוֹת",
+          "הַכָּרִית רַכָּה.",
+          "La almohada es suave."
+        ],
+        [
+          "שְׂמִיכָה",
+          "Manta / frazada",
+          "Sustantivo",
+          "Femenino · Plural: שְׂמִיכוֹת",
+          "הַשְּׂמִיכָה עַל הַמִּטָּה.",
+          "La manta está sobre la cama."
+        ],
+        [
+          "מַרְאָה",
+          "Espejo",
+          "Sustantivo",
+          "Femenino · Plural: מַרְאוֹת",
+          "הַמַּרְאָה עַל הַקִּיר.",
+          "El espejo está en la pared."
+        ],
+        [
+          "מְנוֹרָה",
+          "Lámpara",
+          "Sustantivo",
+          "Femenino · Plural: מְנוֹרוֹת",
+          "הַמְּנוֹרָה לְיַד הַמִּטָּה.",
+          "La lámpara está al lado de la cama."
+        ],
+        [
+          "מַפְתֵּחַ",
+          "Llave",
+          "Sustantivo",
+          "Masculino · Plural: מַפְתְּחוֹת",
+          "הַמַּפְתֵּחַ עַל הַשֻּׁלְחָן.",
+          "La llave está sobre la mesa."
+        ],
+        [
+          "חָדָשׁ",
+          "Nuevo",
+          "Adjetivo",
+          "M. sg. חָדָשׁ · F. sg. חֲדָשָׁה\nM. pl. חֲדָשִׁים · F. pl. חֲדָשׁוֹת",
+          "הַכִּסֵּא חָדָשׁ.",
+          "La silla es nueva."
+        ],
+        [
+          "יָשָׁן",
+          "Viejo / antiguo",
+          "Adjetivo",
+          "M. sg. יָשָׁן · F. sg. יְשָׁנָה\nM. pl. יְשָׁנִים · F. pl. יְשָׁנוֹת",
+          "הָאָרוֹן יָשָׁן.",
+          "El armario es viejo."
+        ],
+        [
+          "כָּבֵד",
+          "Pesado",
+          "Adjetivo",
+          "M. sg. כָּבֵד · F. sg. כְּבֵדָה\nM. pl. כְּבֵדִים · F. pl. כְּבֵדוֹת",
+          "הַשֻּׁלְחָן כָּבֵד.",
+          "La mesa es pesada."
+        ],
+        [
+          "קַל",
+          "Liviano / fácil",
+          "Adjetivo",
+          "M. sg. קַל · F. sg. קַלָּה\nM. pl. קַלִּים · F. pl. קַלּוֹת",
+          "הַכָּרִית קַלָּה.",
+          "La almohada es liviana."
+        ],
+        [
+          "רֵיק",
+          "Vacío",
+          "Adjetivo",
+          "M. sg. רֵיק · F. sg. רֵיקָה\nM. pl. רֵיקִים · F. pl. רֵיקוֹת",
+          "הָאָרוֹן רֵיק.",
+          "El armario está vacío."
+        ],
+        [
+          "לָשִׂים",
+          "Poner / colocar",
+          "Verbo",
+          "Raíz: שׂ־י־ם · Binyán: פָּעַל\nשָׂם / שָׂמָה / שָׂמִים / שָׂמוֹת",
+          "אֲנִי שָׂם אֶת הַמַּפְתֵּחַ עַל הַשֻּׁלְחָן.",
+          "Pongo la llave sobre la mesa."
+        ],
+        [
+          "לָקַחַת",
+          "Tomar / agarrar",
+          "Verbo",
+          "Raíz: ל־ק־ח · Binyán: פָּעַל\nלוֹקֵחַ / לוֹקַחַת / לוֹקְחִים / לוֹקְחוֹת",
+          "אֲנִי לוֹקֵחַ אֶת הַמַּפְתֵּחַ.",
+          "Agarro la llave."
+        ],
+        [
+          "לְהָבִיא",
+          "Traer",
+          "Verbo",
+          "Raíz: ב־ו־א · Binyán: הִפְעִיל\nמֵבִיא / מְבִיאָה / מְבִיאִים / מְבִיאוֹת",
+          "אֲנִי מֵבִיא כָּרִית.",
+          "Traigo una almohada."
+        ],
+        [
+          "לְהַדְלִיק",
+          "Encender",
+          "Verbo",
+          "Raíz: ד־ל־ק · Binyán: הִפְעִיל\nמַדְלִיק / מַדְלִיקָה / מַדְלִיקִים / מַדְלִיקוֹת",
+          "אֲנִי מַדְלִיק אֶת הַמְּנוֹרָה.",
+          "Enciendo la lámpara."
+        ],
+        [
+          "לְכַבּוֹת",
+          "Apagar",
+          "Verbo",
+          "Raíz: כ־ב־ה · Binyán: פִּעֵל\nמְכַבֶּה / מְכַבָּה / מְכַבִּים / מְכַבּוֹת",
+          "אֲנִי מְכַבֶּה אֶת הַמְּנוֹרָה.",
+          "Apago la lámpara."
+        ]
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "title": "La casa III — La cocina y sus utensilios",
+      "words": [
+        [
+          "מְקָרֵר",
+          "Heladera",
+          "Sustantivo",
+          "Masculino · Plural: מְקָרְרִים",
+          "הַמְּקָרֵר בַּמִּטְבָּח.",
+          "La heladera está en la cocina."
+        ],
+        [
+          "תַּנּוּר",
+          "Horno",
+          "Sustantivo",
+          "Masculino · Plural: תַּנּוּרִים",
+          "הַתַּנּוּר חַם.",
+          "El horno está caliente."
+        ],
+        [
+          "כִּיּוֹר",
+          "Fregadero / pileta",
+          "Sustantivo",
+          "Masculino · Plural: כִּיּוֹרִים",
+          "הַכִּיּוֹר נָקִי.",
+          "La pileta está limpia."
+        ],
+        [
+          "צַלַּחַת",
+          "Plato",
+          "Sustantivo",
+          "Femenino · Plural: צַלָּחוֹת",
+          "הַצַּלַּחַת עַל הַשֻּׁלְחָן.",
+          "El plato está sobre la mesa."
+        ],
+        [
+          "כּוֹס",
+          "Vaso / taza",
+          "Sustantivo",
+          "Femenino · Plural: כּוֹסוֹת",
+          "הַכּוֹס רֵיקָה.",
+          "El vaso está vacío."
+        ],
+        [
+          "כַּף",
+          "Cuchara",
+          "Sustantivo",
+          "Femenino · Plural: כַּפּוֹת",
+          "הַכַּף לְיַד הַצַּלַּחַת.",
+          "La cuchara está al lado del plato."
+        ],
+        [
+          "מַזְלֵג",
+          "Tenedor",
+          "Sustantivo",
+          "Masculino · Plural: מַזְלְגוֹת",
+          "אֲנִי לוֹקֵחַ מַזְלֵג.",
+          "Agarro un tenedor."
+        ],
+        [
+          "סַכִּין",
+          "Cuchillo",
+          "Sustantivo",
+          "Masculino o femenino · Plural: סַכִּינִים",
+          "הַסַּכִּין חַדָּה.",
+          "El cuchillo está afilado."
+        ],
+        [
+          "סִיר",
+          "Olla",
+          "Sustantivo",
+          "Masculino · Plural: סִירִים",
+          "הַסִּיר כָּבֵד.",
+          "La olla es pesada."
+        ],
+        [
+          "מַחֲבַת",
+          "Sartén",
+          "Sustantivo",
+          "Femenino · Plural: מַחֲבָתוֹת",
+          "הַמַּחֲבַת חַמָּה.",
+          "La sartén está caliente."
+        ],
+        [
+          "חַם",
+          "Caliente",
+          "Adjetivo",
+          "M. sg. חַם · F. sg. חַמָּה\nM. pl. חַמִּים · F. pl. חַמּוֹת",
+          "הַסִּיר חַם.",
+          "La olla está caliente."
+        ],
+        [
+          "קַר",
+          "Frío",
+          "Adjetivo",
+          "M. sg. קַר · F. sg. קָרָה\nM. pl. קָרִים · F. pl. קָרוֹת",
+          "הַמַּיִם קָרִים.",
+          "El agua está fría."
+        ],
+        [
+          "טָעִים",
+          "Rico / sabroso",
+          "Adjetivo",
+          "M. sg. טָעִים · F. sg. טְעִימָה\nM. pl. טְעִימִים · F. pl. טְעִימוֹת",
+          "הָאֹכֶל טָעִים.",
+          "La comida está rica."
+        ],
+        [
+          "מָלֵא",
+          "Lleno",
+          "Adjetivo",
+          "M. sg. מָלֵא · F. sg. מְלֵאָה\nM. pl. מְלֵאִים · F. pl. מְלֵאוֹת",
+          "הַכּוֹס מְלֵאָה.",
+          "El vaso está lleno."
+        ],
+        [
+          "מְלֻכְלָךְ",
+          "Sucio",
+          "Adjetivo",
+          "M. sg. מְלֻכְלָךְ · F. sg. מְלֻכְלֶכֶת\nM. pl. מְלֻכְלָכִים · F. pl. מְלֻכְלָכוֹת",
+          "הַצַּלַּחַת מְלֻכְלֶכֶת.",
+          "El plato está sucio."
+        ],
+        [
+          "לַחְתֹּךְ",
+          "Cortar",
+          "Verbo",
+          "Raíz: ח־ת־ך · Binyán: פָּעַל\nחוֹתֵךְ / חוֹתֶכֶת / חוֹתְכִים / חוֹתְכוֹת",
+          "אֲנִי חוֹתֵךְ לֶחֶם.",
+          "Corto pan."
+        ],
+        [
+          "לִמְזֹג",
+          "Servir / verter líquido",
+          "Verbo",
+          "Raíz: מ־ז־ג · Binyán: פָּעַל\nמוֹזֵג / מוֹזֶגֶת / מוֹזְגִים / מוֹזְגוֹת",
+          "אֲנִי מוֹזֵג מַיִם לַכּוֹס.",
+          "Sirvo agua en el vaso."
+        ],
+        [
+          "לְעַרְבֵּב",
+          "Mezclar / revolver",
+          "Verbo",
+          "Raíz: ע־ר־ב־ב · Binyán: פִּעֵל\nמְעַרְבֵּב / מְעַרְבֶּבֶת / מְעַרְבְּבִים / מְעַרְבְּבוֹת",
+          "אֲנִי מְעַרְבֵּב אֶת הַמָּרָק.",
+          "Revuelvo la sopa."
+        ],
+        [
+          "לְחַמֵּם",
+          "Calentar",
+          "Verbo",
+          "Raíz: ח־מ־ם · Binyán: פִּעֵל\nמְחַמֵּם / מְחַמֶּמֶת / מְחַמְּמִים / מְחַמְּמוֹת",
+          "אֲנִי מְחַמֵּם אֶת הָאֹכֶל.",
+          "Caliento la comida."
+        ],
+        [
+          "לֶאֱפוֹת",
+          "Hornear",
+          "Verbo",
+          "Raíz: א־פ־ה · Binyán: פָּעַל\nאוֹפֶה / אוֹפָה / אוֹפִים / אוֹפוֹת",
+          "אֲנִי אוֹפֶה לֶחֶם.",
+          "Horneo pan."
+        ]
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "title": "Los alimentos I — Frutas y verduras",
+      "words": [
+        [
+          "תַּפּוּחַ",
+          "Manzana",
+          "Sustantivo",
+          "Masculino · Plural: תַּפּוּחִים",
+          "הַתַּפּוּחַ אָדֹם.",
+          "La manzana es roja."
+        ],
+        [
+          "בָּנָנָה",
+          "Banana",
+          "Sustantivo",
+          "Femenino · Plural: בָּנָנוֹת",
+          "הַבָּנָנָה מְתוּקָה.",
+          "La banana es dulce."
+        ],
+        [
+          "תַּפּוּז",
+          "Naranja",
+          "Sustantivo",
+          "Masculino · Plural: תַּפּוּזִים",
+          "אֲנִי קוֹנֶה תַּפּוּז.",
+          "Compro una naranja."
+        ],
+        [
+          "עֵנָב",
+          "Uva",
+          "Sustantivo",
+          "Masculino · Plural: עֲנָבִים",
+          "הָעֲנָבִים טְעִימִים.",
+          "Las uvas son sabrosas."
+        ],
+        [
+          "לִימוֹן",
+          "Limón",
+          "Sustantivo",
+          "Masculino · Plural: לִימוֹנִים",
+          "הַלִּימוֹן חָמוּץ.",
+          "El limón es ácido."
+        ],
+        [
+          "עַגְבָנִיָּה",
+          "Tomate",
+          "Sustantivo",
+          "Femenino · Plural: עַגְבָנִיּוֹת",
+          "אֲנִי חוֹתֵךְ עַגְבָנִיָּה.",
+          "Corto un tomate."
+        ],
+        [
+          "מְלָפְפוֹן",
+          "Pepino",
+          "Sustantivo",
+          "Masculino · Plural: מְלָפְפוֹנִים",
+          "הַמְּלָפְפוֹן טָרִי.",
+          "El pepino está fresco."
+        ],
+        [
+          "גֶּזֶר",
+          "Zanahoria",
+          "Sustantivo",
+          "Masculino · Plural: גְּזָרִים",
+          "אֲנִי מְקַלֵּף גֶּזֶר.",
+          "Pelo una zanahoria."
+        ],
+        [
+          "תַּפּוּחַ אֲדָמָה",
+          "Papa",
+          "Sustantivo",
+          "Masculino · Plural: תַּפּוּחֵי אֲדָמָה",
+          "אֲנִי מְבַשֵּׁל תַּפּוּחֵי אֲדָמָה.",
+          "Cocino papas."
+        ],
+        [
+          "בָּצָל",
+          "Cebolla",
+          "Sustantivo",
+          "Masculino · Plural: בְּצָלִים",
+          "הַבָּצָל עַל הַצַּלַּחַת.",
+          "La cebolla está sobre el plato."
+        ],
+        [
+          "טָרִי",
+          "Fresco",
+          "Adjetivo",
+          "M. sg. טָרִי · F. sg. טְרִיָּה\nM. pl. טְרִיִּים · F. pl. טְרִיּוֹת",
+          "הָעַגְבָנִיָּה טְרִיָּה.",
+          "El tomate está fresco."
+        ],
+        [
+          "מָתוֹק",
+          "Dulce",
+          "Adjetivo",
+          "M. sg. מָתוֹק · F. sg. מְתוּקָה\nM. pl. מְתוּקִים · F. pl. מְתוּקוֹת",
+          "הַתַּפּוּז מָתוֹק.",
+          "La naranja es dulce."
+        ],
+        [
+          "חָמוּץ",
+          "Ácido / agrio",
+          "Adjetivo",
+          "M. sg. חָמוּץ · F. sg. חֲמוּצָה\nM. pl. חֲמוּצִים · F. pl. חֲמוּצוֹת",
+          "הַתַּפּוּחַ חָמוּץ.",
+          "La manzana es ácida."
+        ],
+        [
+          "בָּרִיא",
+          "Saludable / sano",
+          "Adjetivo",
+          "M. sg. בָּרִיא · F. sg. בְּרִיאָה\nM. pl. בְּרִיאִים · F. pl. בְּרִיאוֹת",
+          "הָאֹכֶל בָּרִיא.",
+          "La comida es saludable."
+        ],
+        [
+          "רָקוּב",
+          "Podrido",
+          "Adjetivo",
+          "M. sg. רָקוּב · F. sg. רְקוּבָה\nM. pl. רְקוּבִים · F. pl. רְקוּבוֹת",
+          "הַתַּפּוּחַ רָקוּב.",
+          "La manzana está podrida."
+        ],
+        [
+          "לִקְנוֹת",
+          "Comprar",
+          "Verbo",
+          "Raíz: ק־נ־ה · Binyán: פָּעַל\nקוֹנֶה / קוֹנָה / קוֹנִים / קוֹנוֹת\nPasado (yo): קָנִיתִי · Futuro (yo): אֶקְנֶה",
+          "אֲנִי קוֹנֶה תַּפּוּחִים.",
+          "Compro manzanas."
+        ],
+        [
+          "לִשְׁטֹף",
+          "Lavar / enjuagar",
+          "Verbo",
+          "Raíz: שׁ־ט־ף · Binyán: פָּעַל\nשׁוֹטֵף / שׁוֹטֶפֶת / שׁוֹטְפִים / שׁוֹטְפוֹת\nPasado (yo): שָׁטַפְתִּי · Futuro (yo): אֶשְׁטֹף",
+          "אֲנִי שׁוֹטֵף אֶת הָעַגְבָנִיּוֹת.",
+          "Lavo los tomates."
+        ],
+        [
+          "לְקַלֵּף",
+          "Pelar",
+          "Verbo",
+          "Raíz: ק־ל־ף · Binyán: פִּעֵל\nמְקַלֵּף / מְקַלֶּפֶת / מְקַלְּפִים / מְקַלְּפוֹת\nPasado (yo): קִלַּפְתִּי · Futuro (yo): אֲקַלֵּף",
+          "אֲנִי מְקַלֵּף תַּפּוּחַ אֲדָמָה.",
+          "Pelo una papa."
+        ],
+        [
+          "לִטְעֹם",
+          "Probar / degustar",
+          "Verbo",
+          "Raíz: ט־ע־ם · Binyán: פָּעַל\nטוֹעֵם / טוֹעֶמֶת / טוֹעֲמִים / טוֹעֲמוֹת\nPasado (yo): טָעַמְתִּי · Futuro (yo): אֶטְעַם",
+          "אֲנִי טוֹעֵם אֶת הַתַּפּוּז.",
+          "Pruebo la naranja."
+        ],
+        [
+          "לִבְחֹר",
+          "Elegir",
+          "Verbo",
+          "Raíz: ב־ח־ר · Binyán: פָּעַל\nבּוֹחֵר / בּוֹחֶרֶת / בּוֹחֲרִים / בּוֹחֲרוֹת\nPasado (yo): בָּחַרְתִּי · Futuro (yo): אֶבְחַר",
+          "אֲנִי בּוֹחֵר תַּפּוּחַ טָרִי.",
+          "Elijo una manzana fresca."
+        ]
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "title": "El supermercado",
+      "words": [
+        [
+          "מַעֲבָר",
+          "Pasillo",
+          "Sustantivo",
+          "Masculino · Plural: מַעֲבָרִים",
+          "הַמַּעֲבָר צַר.",
+          "El pasillo es estrecho."
+        ],
+        [
+          "סַל",
+          "Canasta",
+          "Sustantivo",
+          "Masculino · Plural: סַלִּים",
+          "הַסַּל מָלֵא.",
+          "La canasta está llena."
+        ],
+        [
+          "הֲנָחָה",
+          "Descuento",
+          "Sustantivo",
+          "Femenino · Plural: הֲנָחוֹת",
+          "יֵשׁ הֲנָחָה עַל הַמּוּצָר.",
+          "Hay un descuento en el producto."
+        ],
+        [
+          "עֹדֶף",
+          "Vuelto",
+          "Sustantivo",
+          "Masculino · En este sentido se usa normalmente en singular",
+          "הַקֻּפַּאי נוֹתֵן לִי עֹדֶף.",
+          "El cajero me da el vuelto."
+        ],
+        [
+          "מְחִיר",
+          "Precio",
+          "Sustantivo",
+          "Masculino · Plural: מְחִירִים",
+          "מָה הַמְּחִיר?",
+          "¿Cuál es el precio?"
+        ],
+        [
+          "מִבְצָע",
+          "Oferta",
+          "Sustantivo",
+          "Masculino · Plural: מִבְצָעִים",
+          "יֵשׁ מִבְצָע הַיּוֹם.",
+          "Hay una oferta hoy."
+        ],
+        [
+          "מוּצָר",
+          "Producto",
+          "Sustantivo",
+          "Masculino · Plural: מוּצָרִים",
+          "זֶה מוּצָר טוֹב.",
+          "Es un buen producto."
+        ],
+        [
+          "מַדָּף",
+          "Estante",
+          "Sustantivo",
+          "Masculino · Plural: מַדָּפִים",
+          "הַמּוּצָר עַל הַמַּדָּף.",
+          "El producto está en el estante."
+        ],
+        [
+          "אֲרִיזָה",
+          "Envase",
+          "Sustantivo",
+          "Femenino · Plural: אֲרִיזוֹת",
+          "הָאֲרִיזָה פְּתוּחָה.",
+          "El envase está abierto."
+        ],
+        [
+          "תּוֹר",
+          "Fila",
+          "Sustantivo",
+          "Masculino · Plural: תּוֹרִים",
+          "יֵשׁ תּוֹר אָרֹךְ.",
+          "Hay una fila larga."
+        ],
+        [
+          "טָרִי",
+          "Fresco",
+          "Adjetivo",
+          "טָרִי · טְרִיָּה · טְרִיִּים · טְרִיּוֹת",
+          "הַלֶּחֶם טָרִי.",
+          "El pan está fresco."
+        ],
+        [
+          "בָּשֵׁל",
+          "Maduro",
+          "Adjetivo",
+          "בָּשֵׁל · בְּשֵׁלָה · בְּשֵׁלִים · בְּשֵׁלוֹת",
+          "הַבָּנָנָה בְּשֵׁלָה.",
+          "La banana está madura."
+        ],
+        [
+          "פָּגוּם",
+          "Defectuoso",
+          "Adjetivo",
+          "פָּגוּם · פְּגוּמָה · פְּגוּמִים · פְּגוּמוֹת",
+          "הַמּוּצָר פָּגוּם.",
+          "El producto es defectuoso."
+        ],
+        [
+          "קָפוּא",
+          "Congelado",
+          "Adjetivo",
+          "קָפוּא · קְפוּאָה · קְפוּאִים · קְפוּאוֹת",
+          "הַדָּג קָפוּא.",
+          "El pescado está congelado."
+        ],
+        [
+          "אָרוּז",
+          "Empaquetado",
+          "Adjetivo",
+          "אָרוּז · אֲרוּזָה · אֲרוּזִים · אֲרוּזוֹת",
+          "הַלֶּחֶם אָרוּז.",
+          "El pan está empaquetado."
+        ],
+        [
+          "לִשְׁקֹל",
+          "Pesar",
+          "Verbo",
+          "Raíz: שׁ־ק־ל · Pa'al · שׁוֹקֵל / שׁוֹקֶלֶת / שׁוֹקְלִים / שׁוֹקְלוֹת",
+          "אֲנִי שׁוֹקֵל תַּפּוּחִים.",
+          "Peso las manzanas."
+        ],
+        [
+          "לְהַחֲזִיר",
+          "Devolver",
+          "Verbo",
+          "Raíz: ח־ז־ר · Hif'il · מַחֲזִיר / מַחֲזִירָה / מַחֲזִירִים / מַחֲזִירוֹת",
+          "אֲנִי רוֹצֶה לְהַחֲזִיר אֶת הַמּוּצָר.",
+          "Quiero devolver el producto."
+        ],
+        [
+          "לְהַחְלִיף",
+          "Cambiar",
+          "Verbo",
+          "Raíz: ח־ל־ף · Hif'il · מַחֲלִיף / מַחֲלִיפָה / מַחֲלִיפִים / מַחֲלִיפוֹת",
+          "אֲנִי רוֹצֶה לְהַחְלִיף אֶת הַמּוּצָר.",
+          "Quiero cambiar el producto."
+        ],
+        [
+          "לְהַשְׁווֹת",
+          "Comparar",
+          "Verbo",
+          "Raíz: שׁ־ו־ה · Hif'il · מַשְׁוֶה / מַשְׁוָה / מַשְׁוִים / מַשְׁווֹת",
+          "אֲנִי מַשְׁוֶה מְחִירִים.",
+          "Comparo precios."
+        ],
+        [
+          "לֶאֱרֹז",
+          "Empaquetar",
+          "Verbo",
+          "Raíz: א־ר־ז · Pa'al · אוֹרֵז / אוֹרֶזֶת / אוֹרְזִים / אוֹרְזוֹת",
+          "אֲנִי אוֹרֵז אֶת הַמּוּצָרִים.",
+          "Empaqueto los productos."
+        ]
+      ]
+    }
+  ]
+}

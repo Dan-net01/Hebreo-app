@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createCombinedReviewer}=require('./combined-review');
+const groups=[['translation','niqqud','grammar','example','level'],['image'],['hebrewAudio','spanishAudio','exampleAudio']];
+const verdict=(keys)=>({...Object.fromEntries(keys.map(k=>[k,'pass'])),evidenceByCriterion:Object.fromEntries(keys.map(k=>[k,'mock evidence']))});
+const input=()=>({word:['a','b','c','d','e','f'],assets:[{role:'image',bytes:Buffer.from('original')}]});
+const providers=()=>({linguistic:async()=>verdict(groups[0]),visual:async()=>verdict(groups[1]),audio:{reviewWord:async()=>verdict(groups[2]),reviewDaily:async()=>({decision:'pass',evidence:'mock'})}});
+test('all nine criteria retained',async()=>{const v=await createCombinedReviewer(providers()).reviewWord(input());assert.equal(Object.keys(v.evidenceByCriterion).length,9);for(const k of groups.flat())assert.equal(v[k],'pass')});
+for(const k of groups.flat())for(const decision of ['fail','uncertain'])test(k+' '+decision+' blocks',async()=>{const p=providers(),i=groups.findIndex(g=>g.includes(k)),fn=async()=>({...verdict(groups[i]),[k]:decision});if(i===0)p.linguistic=fn;else if(i===1)p.visual=fn;else p.audio.reviewWord=fn;await assert.rejects(()=>createCombinedReviewer(p).reviewWord(input()),/Review blocked/)});
+test('missing evidence blocks',async()=>{const p=providers();p.visual=async()=>({image:'pass'});await assert.rejects(()=>createCombinedReviewer(p).reviewWord(input()),/Incomplete/)});
+test('linguistic failure skips multimedia',async()=>{const p=providers();p.linguistic=async()=>({...verdict(groups[0]),niqqud:'fail'});p.visual=async()=>assert.fail('visual called');p.audio.reviewWord=async()=>assert.fail('audio called');await assert.rejects(()=>createCombinedReviewer(p).reviewWord(input()),/Review blocked/)});
+test('provider mutation isolated',async()=>{const p=providers(),x=input();p.visual=async y=>{y.assets[0].bytes.fill(0);y.word[0]='changed';return verdict(groups[1])};p.audio.reviewWord=async y=>{assert.equal(y.assets[0].bytes.toString(),'original');assert.equal(y.word[0],'a');return verdict(groups[2])};await createCombinedReviewer(p).reviewWord(x);assert.equal(x.assets[0].bytes.toString(),'original')});
+test('missing provider rejected',()=>assert.throws(()=>createCombinedReviewer({}),/required/));
+test('daily verdict forwarded',async()=>assert.equal((await createCombinedReviewer(providers()).reviewDaily({words:[input().word],asset:{bytes:Buffer.from('daily')}})).decision,'pass'));

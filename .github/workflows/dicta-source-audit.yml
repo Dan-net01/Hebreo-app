@@ -1,0 +1,41 @@
+name: Dicta source audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dicta-source-audit.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect pinned model metadata and Python sources
+        env:
+          MODEL: dicta-il/dictabert-large-char-menaked
+          REV: d311fbf7c403e50b040440e4859ac78064d025d0
+        run: |
+          python3 - <<'PY'
+          import urllib.request, json, os, hashlib, ast
+          model, rev = os.environ['MODEL'], os.environ['REV']
+          base = 'https://huggingface.co/'
+          def get(url, limit):
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  data = response.read(limit+1)
+              if len(data)>limit: raise ValueError('Response exceeds limit')
+              return data
+          meta=json.loads(get(base+'api/models/'+model+'/revision/'+rev, 2000000))
+          if meta.get('sha') != rev: raise ValueError('Revision mismatch')
+          files=[f['rfilename'] for f in meta['siblings']]
+          print(json.dumps({'revision':rev,'files':files}))
+          for path in files:
+              if path.endswith('.py') or path in ('config.json','tokenizer_config.json'):
+                  if not all(c.isalnum() or c in '/._-' for c in path) or '..' in path: raise ValueError('Invalid path')
+                  data=get(base+model+'/resolve/'+rev+'/'+path, 500000)
+                  print(json.dumps({'path':path,'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)}))
+                  if path.endswith('.py'):
+                      tree=ast.parse(data)
+                      print(json.dumps({'imports':[ast.unparse(n) for n in ast.walk(tree) if isinstance(n,(ast.Import,ast.ImportFrom))]}))
+                  print(json.dumps({'source':data.decode('utf-8')},ensure_ascii=True))
+          PY

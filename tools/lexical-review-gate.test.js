@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),a=require('node:assert/strict');
+const {createLexicalReviewGate}=require('./lexical-review-gate');
+const word=['דֶּלֶת','puerta','Sustantivo','delet','דֶּלֶת','puerta'];
+const verdict=d=>({decision:d,evidence:'fixture evidence'});
+const make=(x,y,z='pass')=>createLexicalReviewGate({linguistic:async()=>({translation:x,niqqud:x,grammar:'pass',evidenceByCriterion:{translation:'model evidence',niqqud:'model evidence',grammar:'grammar evidence'}}),meaning:async()=>verdict(y),niqqud:async()=>verdict(z)});
+for(const x of ['pass','fail','uncertain'])for(const y of ['pass','fail','uncertain'])test('translation '+x+' / '+y,async()=>{const v=await make(x,y)({word});a.equal(v.translation,x==='fail'||y==='fail'?'fail':x==='pass'&&y==='pass'?'pass':'uncertain');a.equal(v.grammar,'pass');a.match(v.evidenceByCriterion.translation,/fixture evidence/);});
+for(const z of ['pass','fail','uncertain'])test('niqqud '+z,async()=>a.equal((await make('pass','pass',z)({word})).niqqud,z));
+test('missing provider rejected',()=>a.throws(()=>createLexicalReviewGate({})));
+test('invalid input rejected',async()=>a.rejects(make('pass','pass')({word:[]})));
+test('missing lexical evidence rejected',async()=>a.rejects(createLexicalReviewGate({linguistic:async()=>({}),meaning:async()=>({decision:'pass'}),niqqud:async()=>verdict('pass')})({word})));

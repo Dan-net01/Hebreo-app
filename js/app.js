@@ -253,8 +253,11 @@ function manage(){stopCardAudio();view='manage';app.innerHTML=header('Añadir un
 function validLesson(l,existing=[]){if(!l||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||!Number.isFinite(Date.parse(l.date))||new Date(l.date+'T00:00:00Z').toISOString().slice(0,10)!==l.date||typeof l.title!=='string'||!l.title.trim()||!Array.isArray(l.words)||!l.words.length||l.words.length>500)throw Error('Fecha, tema o lista de palabras no válidos.');let seen=new Set(existing.flatMap(x=>x.words.map(w=>normalizeHebrew(w[0]))));for(let w of l.words){if(!Array.isArray(w)||w.length<2||w.length>6||w.some(x=>typeof x!=='string')||!w[0].trim()||!w[1].trim())throw Error('Cada palabra necesita hebreo y español; máximo seis campos de texto.');let k=normalizeHebrew(w[0]);if(seen.has(k))throw Error(`La palabra hebrea ${w[0]} ya existe en otra tarjeta.`);seen.add(k)}return l}
 function importLesson(){try{let raw=document.getElementById('payload').value.trim(),l;if(raw.startsWith('{')||raw.startsWith('```')){l=JSON.parse(raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));}else{l={date:document.getElementById('date').value,title:document.getElementById('title').value,words:raw.split(/\r?\n/).filter(Boolean).map(x=>x.split('\t').map(y=>y.trim()))};if(l.words[0]?.[0].toLowerCase()==='hebreo')l.words.shift()}validLesson(l,db.lessons);if(db.lessons.some(x=>x.date===l.date))throw Error('Ya existe una lección con esa fecha. No se sobrescribirá tu progreso.');if(l.words.length!==20&&!confirm(`La lección contiene ${l.words.length} palabras, no 20. ¿Importar igualmente?`))return;db.lessons.push(l);save();home()}catch(e){document.getElementById('msg').textContent=e.message}}
 async function exportData(){
- const name='hebreo-alef-copia-'+new Date().toISOString().slice(0,10)+'.json';
- const backup={...db,exportedAt:new Date().toISOString()};
+ const now=new Date();
+ const dateParts=new Intl.DateTimeFormat('es-AR',{timeZone:'Asia/Jerusalem',day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now);
+ const date=['day','month','year'].map(type=>dateParts.find(part=>part.type===type).value).join('-');
+ const name='Copia de seguridad Hebreo Alef '+date+'.json';
+ const backup={...db,exportedAt:now.toISOString()};
  const text=JSON.stringify(backup),file=new File([text],name,{type:'application/json'});
  if(typeof window.showSaveFilePicker==='function'){
   let writer;

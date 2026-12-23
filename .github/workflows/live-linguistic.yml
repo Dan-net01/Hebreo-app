@@ -1,0 +1,26 @@
+name: Live Hebrew linguistic benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: OpenAI model to evaluate
+        required: true
+        default: gpt-4.1-mini
+        type: string
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run live benchmark
+        env:
+          HEBREO_REVIEWER_OPENAI_KEY: ${{ secrets.HEBREO_REVIEWER_OPENAI_KEY }}
+          HEBREO_REVIEWER_MODEL: ${{ inputs.model }}
+          HEBREO_RUN_LIVE_BENCHMARK: 'yes'
+        run: node tools/linguistic-benchmark.js

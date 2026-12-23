@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),a=require('node:assert/strict');
+const {createSentenceNiqqud}=require('./sentence-niqqud');
+const word=s=>['דֶּלֶת','puerta','Sustantivo','delet',s,'La puerta está abierta'];
+const good='הַדֶּלֶת פְּתוּחָה';
+for(const s of ['הדלת פתוחה','הַדֶּלֶת פתוחה','הדלת פְּתוּחָה','no Hebrew'])test('reject '+s,async()=>{const f=createSentenceNiqqud({evaluate:()=>{throw Error('must not call evaluator')}});a.equal((await f({word:word(s)})).decision,'fail');});
+for(const decision of ['pass','fail','uncertain'])test('context '+decision,async()=>{const f=createSentenceNiqqud({evaluate:({sentence,tokens,translation})=>{a.equal(sentence,good.normalize('NFC'));a.equal(tokens.length,2);a.equal(translation,'La puerta está abierta');return {decision,evidence:'fixture'};}});a.equal((await f({word:word(good)})).decision,decision);});
+test('missing evaluator',()=>a.throws(()=>createSentenceNiqqud({})));
+test('missing evidence',async()=>a.rejects(createSentenceNiqqud({evaluate:()=>({decision:'pass'})})({word:word(good)})));
+test('invalid word',async()=>a.rejects(createSentenceNiqqud({evaluate:()=>({decision:'pass',evidence:'fixture'})})({word:[]})));

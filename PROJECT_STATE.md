@@ -18,3 +18,11 @@ Pendientes: independencia verificable del evaluador (no solo nombres distintos),
 ## Próximo paso
 Crear y ejecutar pruebas de regresión del servicio, reforzar los controles, conectar evaluadores reales y probar con archivos auténticos. No habilitar publicación automática hasta superar los controles. Sincronización Acode pendiente.
 No se han ejecutado nuevas pruebas en esta sesión.
+
+## Actualización del punto de control
+- GitHub Actions run 51433814027: success, suite de 49 pruebas de regresión.
+- Evidencia individual y evidencia diaria obligatorias en servicio y validador.
+- tools/review-attestation.js: verificación Ed25519; pruebas aprobadas.
+- Pendiente localizar e inspeccionar controlador central para integrar certificación obligatoria.
+- Pendiente configurar claves separadas, evaluadores reales, pruebas con multimedia auténtica y publicación segura.
+- No se autoriza producción ni sincronización de nuevas lecciones por este punto de control.

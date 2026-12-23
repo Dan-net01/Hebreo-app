@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createAudioReviewer}=require('./audio-review');
+const word=['סֵפֶר','libro','Sustantivo','sefer','יֵשׁ לִי סֵפֶר','Tengo un libro'];
+const assets=['hebrew','spanish','example'].map(role=>({role,bytes:Buffer.from(role)}));
+const pass=async()=>({decision:'pass',evidence:'mock'});
+test('all three original audio inputs and expected texts',async()=>{const seen=[];const r=createAudioReviewer({evaluate:async x=>{seen.push(x);return pass()}});const v=await r.reviewWord({word,assets});assert.deepEqual(seen.map(x=>x.expected.text),[word[0],word[1],word[4]]);assert.deepEqual(seen.map(x=>x.bytes.toString()),['hebrew','spanish','example']);assert.equal(v.exampleAudio,'pass')});
+for(const decision of ['fail','uncertain'])test('preserve '+decision,async()=>{const r=createAudioReviewer({evaluate:async()=>({decision,evidence:'mock'})});assert.equal((await r.reviewWord({word,assets})).hebrewAudio,decision)});
+for(const [name,a] of [['missing',assets.slice(1)],['duplicate',[...assets,assets[0]]],['empty',assets.map(x=>({...x,bytes:Buffer.alloc(0)}))]])test(name,async()=>assert.rejects(()=>createAudioReviewer({evaluate:pass}).reviewWord({word,assets:a})));
+test('missing evidence',async()=>assert.rejects(()=>createAudioReviewer({evaluate:async()=>({decision:'pass'})}).reviewWord({word,assets})));
+test('daily sequence',async()=>{const r=createAudioReviewer({evaluate:async x=>{assert.equal(x.expected.length,100);assert.deepEqual(x.expected.slice(0,5).map(y=>y.text),[word[0],word[1],word[0],word[1],word[4]]);return pass()}});assert.equal((await r.reviewDaily({words:Array(20).fill(word),asset:{role:'daily',bytes:Buffer.from('daily')}})).decision,'pass')});
+test('incomplete daily words',async()=>assert.rejects(()=>createAudioReviewer({evaluate:pass}).reviewDaily({words:[word],asset:{role:'daily',bytes:Buffer.from('daily')}})));

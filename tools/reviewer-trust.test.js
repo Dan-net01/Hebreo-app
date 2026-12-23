@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {generateKeyPairSync}=require('node:crypto');
+const {loadReviewerTrust}=require('./reviewer-trust');
+const pair=generateKeyPairSync('ed25519');
+const fixture=()=>({HEBREO_PRODUCER_ID:'producer',HEBREO_REVIEWER_ID:'reviewer',HEBREO_REVIEWER_PUBLIC_KEY:pair.publicKey.export({type:'spki',format:'pem'})});
+test('valid external trust is immutable',()=>{const t=loadReviewerTrust(fixture());assert.equal(t.producer,'producer');assert.equal(t.trustedReviewer.id,'reviewer');assert.ok(Object.isFrozen(t));assert.ok(Object.isFrozen(t.trustedReviewer))});
+for(const field of Object.keys(fixture()))test('reject missing '+field,()=>{const e=fixture();delete e[field];assert.throws(()=>loadReviewerTrust(e))});
+test('reject identical identities',()=>{const e=fixture();e.HEBREO_REVIEWER_ID=' producer ';assert.throws(()=>loadReviewerTrust(e))});
+test('reject malformed key',()=>{const e=fixture();e.HEBREO_REVIEWER_PUBLIC_KEY='invalid';assert.throws(()=>loadReviewerTrust(e))});
+test('reject private key',()=>{const e=fixture();e.HEBREO_REVIEWER_PUBLIC_KEY=pair.privateKey.export({type:'pkcs8',format:'pem'});assert.throws(()=>loadReviewerTrust(e))});
+test('reject wrong key algorithm',()=>{const e=fixture();e.HEBREO_REVIEWER_PUBLIC_KEY=generateKeyPairSync('ec',{namedCurve:'prime256v1'}).publicKey.export({type:'spki',format:'pem'});assert.throws(()=>loadReviewerTrust(e))});

@@ -12,8 +12,8 @@ async function reviewPackage(pkg,{readAsset,reviewWord,reviewDaily,producer,revi
  if(assets.length!==4||new Set(assets.map(a=>a.role)).size!==4||!['image','hebrew','spanish','example'].every(r=>assets.some(a=>a.role===r)))throw Error('Incomplete word assets');
  const verdict=await reviewWord({word:w,assets});
  const fields=['translation','niqqud','grammar','example','level','image','hebrewAudio','spanishAudio','exampleAudio'];
- if(!verdict||fields.some(f=>verdict[f]!=='pass')||typeof verdict.evidence!=='string'||!verdict.evidence.trim())throw Error('Word review failed: '+key);
- words.push({...Object.fromEntries(fields.map(f=>[f,verdict[f]])),evidence:verdict.evidence,word:key,wordDigest:digest(w),assetHashes:Object.fromEntries(assets.map(a=>[a.role,a.sha256]))});
+ if(!verdict||fields.some(f=>verdict[f]!=='pass'||typeof verdict.evidenceByCriterion?.[f]!=='string'||!verdict.evidenceByCriterion[f].trim())||typeof verdict.evidence!=='string'||!verdict.evidence.trim())throw Error('Word review failed: '+key);
+ words.push({...Object.fromEntries(fields.map(f=>[f,verdict[f]])),evidence:verdict.evidence,evidenceByCriterion:Object.fromEntries(fields.map(f=>[f,verdict.evidenceByCriterion[f]])),word:key,wordDigest:digest(w),assetHashes:Object.fromEntries(assets.map(a=>[a.role,a.sha256]))});
  }
  const daily=await read(pkg.assets.find(a=>a.role==='daily'));
  const verdict=await reviewDaily({words:pkg.lesson.words,asset:daily});

@@ -38,3 +38,17 @@ jobs:
           print('Downloaded',len(data),'bytes from',links[0])
           PY
           node tools/dictionary-coverage.js /tmp/hebrew-dictionary.jsonl https://kaikki.org/eswiktionary/Hebreo/index.html 'Wiktionary source; license pending verification; diagnostic only'
+      - name: Diagnose dictionary schema
+        run: |
+          python - <<'PY'
+          import json, collections, unicodedata
+          rows=[json.loads(x) for x in open('/tmp/hebrew-dictionary.jsonl') if x.strip()]
+          print('Language codes:',collections.Counter(str(x.get('lang_code')) for x in rows))
+          print('Categories:',collections.Counter(str(x.get('pos')) for x in rows))
+          print('Fields:',collections.Counter(k for x in rows for k in x))
+          def strip(s): return ''.join(c for c in unicodedata.normalize('NFD',s) if not unicodedata.combining(c))
+          targets={'דלת','קטן','לשתות','חלון','חדש','לישון','שתה','ישן'}
+          for x in rows:
+              if strip(x.get('word','')) in targets:
+                  print(json.dumps({k:x[k] for k in ('word','lang_code','pos','forms','sounds','senses') if k in x},ensure_ascii=False)[:6000])
+          PY

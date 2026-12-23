@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test'),a=require('node:assert/strict');
+const {createOpenAISentenceNiqqud}=require('./openai-sentence-niqqud');
+const word=['דֶּלֶת','puerta','Sustantivo','delet','הַדֶּלֶת פְּתוּחָה','La puerta está abierta'];
+const output=v=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(v)}]}]});
+const make=fetchImpl=>createOpenAISentenceNiqqud({apiKey:'fixture',model:'fixture-model',fetchImpl});
+const response=data=>({ok:true,json:async()=>data});
+test('exact normalized sentence and strict schema sent',async()=>{const f=make(async(url,opts)=>{a.equal(url,'https://api.openai.com/v1/responses');const b=JSON.parse(opts.body);a.equal(b.store,false);a.equal(b.model,'fixture-model');a.equal(b.text.format.strict,true);a.equal(b.text.format.schema.additionalProperties,false);const input=JSON.parse(b.input[1].content);a.equal(input.sentence,word[4].normalize('NFC'));a.equal(input.translation,word[5]);a.equal(input.tokens.length,2);return response(output({decision:'pass',evidence:'fixture'}));});a.equal((await f({word})).decision,'pass');});
+for(const decision of ['fail','uncertain'])test('preserve '+decision,async()=>a.equal((await make(async()=>response(output({decision,evidence:'fixture'})))({word})).decision,decision));
+for(const [name,data] of [['incomplete',{status:'incomplete'}],['refusal',{status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]}],['missing output',{status:'completed',output:[]}],['missing evidence',output({decision:'pass'})],['invalid verdict',output({decision:'yes',evidence:'fixture'})],['malformed JSON',{status:'completed',output:[{type:'message',content:[{type:'output_text',text:'not json'}]}]}]])test(name,async()=>a.rejects(make(async()=>response(data))({word})));
+test('HTTP error',async()=>a.rejects(make(async()=>({ok:false,status:429}))({word})));
+test('network error',async()=>a.rejects(make(async()=>{throw Error('network')})({word})));
+test('unpointed token blocks before API',async()=>{const f=make(()=>{throw Error('unexpected call')});a.equal((await f({word:[...word.slice(0,4),'הַדֶּלֶת פתוחה',word[5]]})).decision,'fail');});
+test('missing credentials',()=>a.throws(()=>createOpenAISentenceNiqqud({apiKey:'',model:'fixture'})));

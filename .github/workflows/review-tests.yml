@@ -14,4 +14,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tools/review-service.test.js tools/review-attestation.test.js tools/publication-gate.test.js tools/reviewer-trust.test.js tools/reviewer-sign.test.js tools/independent-review.test.js tools/openai-linguistic.test.js tools/linguistic-consensus.test.js tools/evidence-guard.test.js tools/openai-visual.test.js
+      - run: node --test tools/review-service.test.js tools/review-attestation.test.js tools/publication-gate.test.js tools/reviewer-trust.test.js tools/reviewer-sign.test.js tools/independent-review.test.js tools/openai-linguistic.test.js tools/linguistic-consensus.test.js tools/evidence-guard.test.js tools/openai-visual.test.js tools/audio-review.test.js

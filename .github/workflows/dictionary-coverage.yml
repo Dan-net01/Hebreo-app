@@ -1,0 +1,40 @@
+name: Public dictionary coverage
+on:
+  push:
+    paths:
+      - '.github/workflows/dictionary-coverage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download dictionary and measure coverage
+        run: |
+          python - <<'PY'
+          import urllib.request, urllib.parse, re
+          from html.parser import HTMLParser
+          page='https://kaikki.org/eswiktionary/Hebreo/index.html'
+          class Links(HTMLParser):
+              def __init__(self): super().__init__(); self.links=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag=='a':
+                      href=dict(attrs).get('href','')
+                      if href.endswith('.jsonl'): self.links.append(urllib.parse.urljoin(page,href))
+          p=Links()
+          with urllib.request.urlopen(page,timeout=30) as f: p.feed(f.read().decode())
+          links=[u for u in p.links if urllib.parse.urlparse(u).hostname=='kaikki.org']
+          if len(links)!=1: raise RuntimeError('Expected one dictionary download link')
+          with urllib.request.urlopen(links[0],timeout=60) as f:
+              data=f.read(20*1024*1024+1)
+          if len(data)>20*1024*1024: raise RuntimeError('Dictionary exceeds limit')
+          open('/tmp/hebrew-dictionary.jsonl','wb').write(data)
+          print('Downloaded',len(data),'bytes from',links[0])
+          PY
+          node tools/dictionary-coverage.js /tmp/hebrew-dictionary.jsonl https://kaikki.org/eswiktionary/Hebreo/index.html 'Wiktionary source; license pending verification; diagnostic only'

@@ -13,6 +13,7 @@ function validateReview(pkg){
  const r=matches[0];seen.add(k);
  if(r.wordDigest!==digest(w))errors.push('Stale linguistic review: '+k);
  for(const field of ['translation','niqqud','grammar','example','level','image','hebrewAudio','spanishAudio','exampleAudio'])if(r[field]!=='pass')errors.push('Unapproved '+field+': '+k);
+ for(const field of ['translation','niqqud','grammar','example','level','image','hebrewAudio','spanishAudio','exampleAudio'])if(typeof r.evidenceByCriterion?.[field]!=='string'||!r.evidenceByCriterion[field].trim())errors.push('Missing evidence '+field+': '+k);
  if(typeof r.evidence!=='string'||!r.evidence.trim())errors.push('Missing review evidence: '+k);
  for(const a of pkg.assets.filter(a=>a.word&&normalize(a.word)===k))if(r.assetHashes?.[a.role]!==a.sha256)errors.push('Stale media review: '+k+' '+a.role);
  }

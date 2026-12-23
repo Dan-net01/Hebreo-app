@@ -17,7 +17,7 @@ function validateReview(pkg){
  for(const a of pkg.assets.filter(a=>a.word&&normalize(a.word)===k))if(r.assetHashes?.[a.role]!==a.sha256)errors.push('Stale media review: '+k+' '+a.role);
  }
  const daily=pkg.assets.find(a=>a.role==='daily');
- if(!daily||review.daily?.decision!=='pass'||review.daily?.sha256!==daily.sha256)errors.push('Missing daily audio review');
+ if(!daily||review.daily?.decision!=='pass'||review.daily?.sha256!==daily.sha256||typeof review.daily?.evidence!=='string'||!review.daily.evidence.trim())errors.push('Missing daily audio review');
  return {ok:errors.length===0,errors};
 }
 module.exports={validateReview,digest};

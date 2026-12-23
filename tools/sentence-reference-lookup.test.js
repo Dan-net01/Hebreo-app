@@ -1,0 +1,16 @@
+'use strict';
+const test=require('node:test'),a=require('node:assert/strict');
+const {createSentenceReferenceLookup}=require('./sentence-reference-lookup');
+const word=['גָּדוֹל','grande','Adjetivo','gadol','גָּדוֹל','grande'];
+const form=(form)=>({form,sourceUrl:'https://example.org/fixture',license:'test fixture',contextEvidence:'synthetic test only'});
+const run=(forms,complete=true,w=word)=>createSentenceReferenceLookup({lookup:async()=>({forms,complete})})({word:w});
+test('exact contextual form',async()=>a.equal((await run([form('גָּדוֹל')])).decision,'pass'));
+test('wrong vowel rejected',async()=>a.equal((await run([form('גָּדוֹל')],true,[...word.slice(0,4),'גֶּדוֹל',word[5]])).decision,'fail'));
+test('incomplete matching evidence uncertain',async()=>a.equal((await run([form('גָּדוֹל')],false)).decision,'uncertain'));
+test('empty reference uncertain',async()=>a.equal((await run([])).decision,'uncertain'));
+test('incomplete mismatch uncertain',async()=>a.equal((await run([form('גֶּדוֹל')],false)).decision,'uncertain'));
+test('wrong consonants rejected',async()=>a.rejects(run([form('קָטָן')])));
+for(const key of ['sourceUrl','license','contextEvidence'])test('missing '+key,async()=>{const f=form('גָּדוֹל');delete f[key];await a.rejects(run([f]));});
+test('canonical equivalent marks',async()=>a.equal((await run([form('גָּדוֹל')])).decision,'pass'));
+test('provider outage blocks',async()=>a.rejects(createSentenceReferenceLookup({lookup:async()=>{throw Error('offline')}})({word})));
+test('invalid response blocks',async()=>a.rejects(createSentenceReferenceLookup({lookup:async()=>({forms:[]})})({word})));

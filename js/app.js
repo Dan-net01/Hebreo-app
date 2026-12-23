@@ -256,10 +256,29 @@ async function exportData(){
  const name='hebreo-alef-copia-'+new Date().toISOString().slice(0,10)+'.json';
  const backup={...db,exportedAt:new Date().toISOString()};
  const text=JSON.stringify(backup),file=new File([text],name,{type:'application/json'});
+ if(typeof window.showSaveFilePicker==='function'){
+  let writer;
+  try{
+   const handle=await window.showSaveFilePicker({
+    suggestedName:name,
+    types:[{description:'Respaldo JSON',accept:{'application/json':['.json']}}]
+   });
+   writer=await handle.createWritable();
+   await writer.write(file);
+   await writer.close();
+   alert('Copia completa guardada.');
+   return;
+  }catch(error){
+   if(writer)await writer.abort().catch(()=>{});
+   if(error.name==='AbortError')return;
+  }
+ }
  try{
   if(await shareFileSafely(file,'Copia de seguridad de Hebreo Alef'))return;
-  showBackupParts(text,name);
- }catch(e){if(e.name!=='AbortError')alert('No se pudo exportar la copia: '+e.message)}
+ }catch(error){
+  if(error.name==='AbortError')return;
+ }
+ showBackupParts(text,name);
 }
 function showBackupParts(text,name){
  const parts=Array.from(text.matchAll(/[\s\S]{1,6000}/gu),match=>match[0]);
@@ -273,6 +292,17 @@ function showBackupParts(text,name){
  status.setAttribute('role','status');
  const actions=document.createElement('div');
  actions.className='actions';
+ const copyAll=document.createElement('button');
+ copyAll.textContent='Copiar todo';
+ copyAll.onclick=async()=>{
+  try{
+   await navigator.clipboard.writeText(text);
+   status.textContent='Copia completa enviada al portapapeles. Si al pegar se corta, usá las partes.';
+  }catch{
+   status.textContent='El visor no pudo copiar el respaldo completo.';
+  }
+ };
+ actions.append(copyAll);
  parts.forEach((part,index)=>{
   const button=document.createElement('button');
   button.textContent='Copiar parte '+(index+1)+' de '+parts.length;

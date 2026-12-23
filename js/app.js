@@ -1,6 +1,8 @@
 
 'use strict';
 const DAY=86400000,MIN=60000,KEY='hebreo-alef-local-v1';
+const UPDATE_URL='https://raw.githubusercontent.com/Dan-net01/Hebreo-app/main/updates/lessons.json';
+const UPDATE_TIME_KEY='hebreo-alef-last-update-v1';
 let playingDay=null, playingUrl=null, playingName=null, localAudioCache=new Map();
 function dailyAudioHint(date){const d=dailyAudioCatalog[date];return d?Math.floor(d.duration/60)+':'+String(d.duration%60).padStart(2,'0')+' · MP3 sin conexión':'Asociar un MP3 descargado'}
 function audioDB(){return new Promise((resolve,reject)=>{if(!window.indexedDB){reject(Error('Almacenamiento no disponible'));return}const req=indexedDB.open('hebreo-alef-audio-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
@@ -45,6 +47,32 @@ function downloadDailyAudio(){if(!playingUrl)return;const a=document.createEleme
 function closeDailyAudio(){document.getElementById('dailyAudioDialog').close()}
 function onDailyAudioClose(){dailyLoadGeneration++;releaseDailyAudio();playingDay=null}
 function setDailyMediaSession(){if(!('mediaSession' in navigator))return;const l=db.lessons.find(x=>x.date===playingDay);if(l&&'MediaMetadata' in window){try{navigator.mediaSession.metadata=new MediaMetadata({title:l.title,artist:'Hebreo Alef',album:'Escucha diaria · '+l.date})}catch(e){}}}
+
+function sameLesson(a,b){return a.title.trim()===b.title.trim()&&a.words.length===b.words.length&&a.words.every((w,i)=>normalizeHebrew(w[0])===normalizeHebrew(b.words[i][0])&&w[1].trim()===b.words[i][1].trim())}
+async function syncUpdates(){
+ const button=document.getElementById('syncUpdatesButton'),status=document.getElementById('syncUpdatesStatus');
+ if(button)button.disabled=true;
+ if(status){status.className='notice';status.textContent='Buscando lecciones nuevas…'}
+ try{
+  const response=await fetch(UPDATE_URL+'?t='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw Error('GitHub respondió '+response.status+'.');
+  const payload=await response.json();
+  if(!payload||payload.schema!==1||!Array.isArray(payload.lessons))throw Error('El archivo de actualización no tiene un formato válido.');
+  const additions=[];
+  for(const lesson of payload.lessons.slice().sort((a,b)=>a.date.localeCompare(b.date))){
+   const current=db.lessons.find(x=>x.date===lesson.date);
+   if(current){if(!sameLesson(current,lesson))throw Error('La lección '+lesson.date+' no coincide con la versión instalada. No se modificó nada.');continue}
+   validLesson(lesson,[...db.lessons,...additions]);
+   if(lesson.words.length!==20)throw Error('La lección '+lesson.date+' no contiene exactamente 20 palabras.');
+   additions.push(structuredClone(lesson));
+  }
+  if(additions.length){db.lessons.push(...additions);db.lessons.sort((a,b)=>a.date.localeCompare(b.date));save()}
+  localStorage.setItem(UPDATE_TIME_KEY,new Date().toISOString());
+  if(status)status.textContent=additions.length?`Actualización completa: ${additions.length} lección(es) nueva(s).`:'Ya tenés todas las lecciones disponibles.';
+  if(additions.length)setTimeout(home,1200);
+ }catch(e){if(status){status.className='notice error';status.textContent='No se actualizó: '+e.message}}
+ finally{if(button)button.disabled=false}
+}
 
 const initial=()=>({version:1,lessons:structuredClone(bundled),cards:{},history:[]});
 function mergeBundled(){
@@ -98,7 +126,7 @@ const app=document.getElementById('app');
 function header(title,sub,back=false){return `<header><div><div class="brand">HEBREO ALEF / מִלִּים</div><h1>${esc(title)}</h1><small>${esc(sub)}</small></div>${back?'<button class="outline" onclick="home()">← Barajas</button>':'<button class="outline" onclick="manage()">＋ Lección</button>'}</header>`}
 function stats(c){return `<div class="stats"><div class="stat"><strong class="new">${c.n}</strong><small>Nuevas</small></div><div class="stat"><strong class="learn">${c.l}</strong><small>Aprendiendo · listas</small></div><div class="stat"><strong class="due">${c.r}</strong><small>Repasos pendientes</small></div></div>`}
 function countText(c){return `<span class="new">${c.n}</span> · <span class="learn">${c.l}</span> · <span class="due">${c.r}</span>`}
-function home(){stopCardAudio();view='home';scope=null;current=null;revealed=false;const cs=allCards(),c=counters(cs);app.innerHTML=header('Mis barajas','Vocabulario diario · repetición espaciada')+(storageOK?'':'<p class="notice">El navegador no garantiza guardado local. Exportá una copia antes de cerrar.</p>')+stats(c)+`<button class="primary wide" onclick="start('all')">Repasar todas las tarjetas pendientes</button><div class="row section"><h2>Lecciones por fecha</h2><small>${db.lessons.length} día(s) · ${cs.length} tarjetas</small></div>`+db.lessons.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(l=>{let a=cs.filter(c=>c.l.date===l.date),k=counters(a);return `<section class="panel"><div class="row"><div><div class="tag">${esc(l.date)}</div><h2>${esc(l.title)}</h2></div><small>${l.words.length} palabras${l.words.some(w=>wordVisual(l,w))?" · "+l.words.filter(w=>wordVisual(l,w)).length+" imágenes":""}</small></div><div class="bar"><span style="width:${100*k.seen/(k.total||1)}%"></span></div><div class="stack">${['he','es'].map(d=>`<button class="deck" onclick="start('${l.date}|${d}')"><div><b>${d==='he'?'Hebreo → Español':'Español → Hebreo'}</b><small>${l.words.length} tarjetas independientes</small></div><span class="counts">${countText(counters(a.filter(c=>c.dir===d)))}</span></button>`).join('')}<button class="deck audio-deck" onclick="openDailyAudio('${l.date}')"><div><b>♫ Escucha pasiva</b><small>${dailyAudioHint(l.date)}</small></div><span>▶</span></button></div></section>`}).join('')+`<section class="panel"><h3>Datos y progreso</h3><p class="muted">${db.history.length} valoraciones registradas. Guardado en este navegador.</p><div class="actions"><button onclick="exportData()">Exportar copia</button><button onclick="manage()">Importar datos</button><button onclick="historyView()">Historial</button></div></section><p class="muted" style="font-size:12px">Motor basado en FSRS-6, con pasos de aprendizaje propios y retención objetivo del 90 %. No sincroniza con Anki ni con ChatGPT.</p>`}
+function home(){stopCardAudio();view='home';scope=null;current=null;revealed=false;const cs=allCards(),c=counters(cs);app.innerHTML=header('Mis barajas','Vocabulario diario · repetición espaciada')+(storageOK?'':'<p class="notice">El navegador no garantiza guardado local. Exportá una copia antes de cerrar.</p>')+stats(c)+`<button class="primary wide" onclick="start('all')">Repasar todas las tarjetas pendientes</button><section class="panel"><div class="row"><div><h3>Actualizaciones</h3><small>Lecciones verificadas desde GitHub</small></div><button id="syncUpdatesButton" onclick="syncUpdates()">↻ Buscar</button></div><p id="syncUpdatesStatus" class="muted" style="font-size:13px;margin-top:8px">Tu progreso permanece solamente en este teléfono.</p></section><div class="row section"><h2>Lecciones por fecha</h2><small>${db.lessons.length} día(s) · ${cs.length} tarjetas</small></div>`+db.lessons.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(l=>{let a=cs.filter(c=>c.l.date===l.date),k=counters(a);return `<section class="panel"><div class="row"><div><div class="tag">${esc(l.date)}</div><h2>${esc(l.title)}</h2></div><small>${l.words.length} palabras${l.words.some(w=>wordVisual(l,w))?" · "+l.words.filter(w=>wordVisual(l,w)).length+" imágenes":""}</small></div><div class="bar"><span style="width:${100*k.seen/(k.total||1)}%"></span></div><div class="stack">${['he','es'].map(d=>`<button class="deck" onclick="start('${l.date}|${d}')"><div><b>${d==='he'?'Hebreo → Español':'Español → Hebreo'}</b><small>${l.words.length} tarjetas independientes</small></div><span class="counts">${countText(counters(a.filter(c=>c.dir===d)))}</span></button>`).join('')}<button class="deck audio-deck" onclick="openDailyAudio('${l.date}')"><div><b>♫ Escucha pasiva</b><small>${dailyAudioHint(l.date)}</small></div><span>▶</span></button></div></section>`}).join('')+`<section class="panel"><h3>Datos y progreso</h3><p class="muted">${db.history.length} valoraciones registradas. Guardado en este navegador.</p><div class="actions"><button onclick="exportData()">Exportar copia</button><button onclick="manage()">Importar datos</button><button onclick="historyView()">Historial</button></div></section><p class="muted" style="font-size:12px">Motor basado en FSRS-6, con pasos de aprendizaje propios y retención objetivo del 90 %. No sincroniza con Anki ni con ChatGPT.</p>`}
 function pool(){return allCards().filter(c=>scope==='all'||scope===`${c.l.date}|${c.dir}`)}
 function start(s){view='study';scope=s;session=0;undo=null;next()}
 function next(){let p=pool(),t=Date.now();let ready=p.filter(c=>c.mem.due<=t&&c.mem.state!=='new').sort((a,b)=>a.mem.due-b.mem.due);let freshCards=p.filter(c=>c.mem.state==='new');current=ready[0]||freshCards[0]||null;revealed=false;renderStudy()}

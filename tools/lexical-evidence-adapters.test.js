@@ -1,0 +1,14 @@
+'use strict';
+const test=require('node:test'),a=require('node:assert/strict');
+const {adaptMeaning,combineVocalization}=require('./lexical-evidence-adapters');
+const word=['דֶּלֶת','puerta','Sustantivo','delet','הַדֶּלֶת פְּתוּחָה','La puerta está abierta'];
+const match={definition:'Puerta.',sourceUrl:'https://example.org/dictionary',license:'fixture'};
+test('attributed definition preserved',async()=>{const v=await adaptMeaning(()=>({decision:'pass',matches:[match]}))({word});a.equal(v.decision,'pass');a.deepEqual(JSON.parse(v.evidence),[match]);});
+test('empty lookup remains uncertain',async()=>a.equal((await adaptMeaning(()=>({decision:'uncertain',matches:[]}))({word})).decision,'uncertain'));
+test('unattributed approval rejected',async()=>a.rejects(adaptMeaning(()=>({decision:'pass',matches:[{definition:'Puerta.'}]}))({word})));
+test('empty approval rejected',async()=>a.rejects(adaptMeaning(()=>({decision:'pass',matches:[]}))({word})));
+test('invalid decision rejected',async()=>a.rejects(adaptMeaning(()=>({decision:'unknown',matches:[]}))({word})));
+const v=decision=>async()=>({decision,evidence:'fixture '+decision});
+for(const x of ['pass','fail','uncertain'])for(const y of ['pass','fail','uncertain'])test('lemma '+x+' / sentence '+y,async()=>{const result=await combineVocalization({lemma:v(x),example:v(y)})({word});a.equal(result.decision,x==='fail'||y==='fail'?'fail':x==='pass'&&y==='pass'?'pass':'uncertain');a.match(result.evidence,/Example:/);});
+test('missing sentence provider rejected',()=>a.throws(()=>combineVocalization({lemma:v('pass')})));
+test('missing sentence evidence rejected',async()=>a.rejects(combineVocalization({lemma:v('pass'),example:async()=>({decision:'pass'})})({word})));

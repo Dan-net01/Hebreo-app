@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test'),a=require('node:assert/strict');
+const {collectCandidates}=require('./dictionary-candidates');
+const word=['דֶּלֶת','puerta','Sustantivo','delet','הַדֶּלֶת פְּתוּחָה','La puerta está abierta'];
+const row={word:'דלת',lang_code:'he',pos:'noun',forms:[{form:'דֶּלֶת',tags:['singular']}],senses:[{id:'fixture',glosses:['Puerta, uzo.']}]};
+test('direct match retains full definition',()=>a.deepEqual(collectCandidates([row],word)[0].definition,['Puerta, uzo.']));
+test('explicit vocalized form retained',()=>a.equal(collectCandidates([row],word)[0].forms[0].form,word[0]));
+test('candidate never grants approval',()=>a.equal(collectCandidates([row],word)[0].decision,'uncertain'));
+test('wrong language excluded',()=>a.deepEqual(collectCandidates([{...row,lang_code:'es'}],word),[]));
+test('wrong category excluded',()=>a.deepEqual(collectCandidates([{...row,pos:'verb'}],word),[]));
+test('unrelated headword excluded',()=>a.deepEqual(collectCandidates([{...row,word:'חלון',forms:[]}],word),[]));
+test('explicit infinitive can retrieve source headword',()=>a.equal(collectCandidates([{word:'ישן',lang_code:'he',pos:'verb',forms:[{form:'לִישׁוֹן'}],senses:[{glosses:['Dormir.']}]}],['לִישׁוֹן','dormir','Verbo','lishon','אֲנִי רוֹצֶה לִישׁוֹן','Quiero dormir'])[0].match,'explicit-form'));
+test('malformed word rejected',()=>a.throws(()=>collectCandidates([row],[])));

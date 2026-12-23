@@ -22,3 +22,6 @@ test('rejects modified asset',async()=>{const {pkg,opts}=fixture();opts.readAsse
 test('rejects missing word asset',async()=>{const {pkg,opts}=fixture();pkg.assets.shift();await assert.rejects(reviewPackage(pkg,opts),/Incomplete word assets/)});
 test('rejects missing daily evidence',async()=>{const {pkg,opts}=fixture();opts.reviewDaily=async()=>({decision:'pass',evidence:''});await assert.rejects(reviewPackage(pkg,opts),/Daily audio review failed/)});
 test('rejects daily rejection',async()=>{const {pkg,opts}=fixture();opts.reviewDaily=async()=>({decision:'fail',evidence:'synthetic'});await assert.rejects(reviewPackage(pkg,opts),/Daily audio review failed/)});
+
+test('final gate rejects missing daily evidence',async()=>{const {pkg,opts}=fixture();const {validateReview}=require('./validate-review');pkg.semanticReview=await reviewPackage(pkg,opts);assert.equal(validateReview(pkg).ok,true);delete pkg.semanticReview.daily.evidence;assert.equal(validateReview(pkg).ok,false)});
+test('final gate rejects whitespace daily evidence',async()=>{const {pkg,opts}=fixture();const {validateReview}=require('./validate-review');pkg.semanticReview=await reviewPackage(pkg,opts);pkg.semanticReview.daily.evidence=' ';assert.equal(validateReview(pkg).ok,false)});

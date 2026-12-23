@@ -1,0 +1,23 @@
+name: Hebrew prompt v2 comparison
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hebrew-live-prompt-v2
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare revised instructions with original baseline
+        env:
+          HEBREO_REVIEWER_OPENAI_KEY: ${{ secrets.HEBREO_REVIEWER_OPENAI_KEY }}
+          HEBREO_REVIEWER_MODEL: gpt-4.1-mini
+          HEBREO_RUN_LIVE_BENCHMARK: 'yes'
+        run: node tools/linguistic-benchmark.js

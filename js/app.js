@@ -254,13 +254,45 @@ function validLesson(l,existing=[]){if(!l||typeof l.date!=='string'||!/^\d{4}-\d
 function importLesson(){try{let raw=document.getElementById('payload').value.trim(),l;if(raw.startsWith('{')||raw.startsWith('```')){l=JSON.parse(raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));}else{l={date:document.getElementById('date').value,title:document.getElementById('title').value,words:raw.split(/\r?\n/).filter(Boolean).map(x=>x.split('\t').map(y=>y.trim()))};if(l.words[0]?.[0].toLowerCase()==='hebreo')l.words.shift()}validLesson(l,db.lessons);if(db.lessons.some(x=>x.date===l.date))throw Error('Ya existe una lección con esa fecha. No se sobrescribirá tu progreso.');if(l.words.length!==20&&!confirm(`La lección contiene ${l.words.length} palabras, no 20. ¿Importar igualmente?`))return;db.lessons.push(l);save();home()}catch(e){document.getElementById('msg').textContent=e.message}}
 async function exportData(){
  const name='hebreo-alef-copia-'+new Date().toISOString().slice(0,10)+'.json';
- const backup={version:2,exportedAt:new Date().toISOString(),cards:db.cards,history:db.history.slice(-200)};
+ const backup={...db,exportedAt:new Date().toISOString()};
  const text=JSON.stringify(backup),file=new File([text],name,{type:'application/json'});
  try{
   if(await shareFileSafely(file,'Copia de seguridad de Hebreo Alef'))return;
-  await navigator.clipboard.writeText(text);
-  alert('Copia compacta del progreso copiada al portapapeles. Pegala en un archivo .json sin modificarla.');
+  showBackupParts(text,name);
  }catch(e){if(e.name!=='AbortError')alert('No se pudo exportar la copia: '+e.message)}
+}
+function showBackupParts(text,name){
+ const parts=Array.from(text.matchAll(/[\s\S]{1,6000}/gu),match=>match[0]);
+ const dialog=document.createElement('dialog');
+ dialog.className='audio-dialog';
+ const heading=document.createElement('h2');
+ heading.textContent='Copia completa de las cartas';
+ const instructions=document.createElement('p');
+ instructions.textContent='En Acode, creá '+name+' y pegá cada parte al final del mismo archivo, en orden. Después guardalo.';
+ const status=document.createElement('p');
+ status.setAttribute('role','status');
+ const actions=document.createElement('div');
+ actions.className='actions';
+ parts.forEach((part,index)=>{
+  const button=document.createElement('button');
+  button.textContent='Copiar parte '+(index+1)+' de '+parts.length;
+  button.onclick=async()=>{
+   try{
+    await navigator.clipboard.writeText(part);
+    status.textContent='Parte '+(index+1)+' copiada.';
+   }catch{
+    status.textContent='El visor no pudo copiar esta parte.';
+   }
+  };
+  actions.append(button);
+ });
+ const close=document.createElement('button');
+ close.textContent='Cerrar';
+ close.onclick=()=>dialog.close();
+ dialog.append(heading,instructions,actions,status,close);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ document.body.append(dialog);
+ dialog.showModal();
 }
 function validProgress(cards,history){if(!cards||typeof cards!=='object'||Array.isArray(cards)||!Array.isArray(history))throw Error('No es una copia válida.');for(let m of Object.values(cards)){if(!m||!['new','learning','relearning','review'].includes(m.state)||['due','s','d','last','step','reps','lapses'].some(k=>!Number.isFinite(m[k])||m[k]<0))throw Error('Progreso inválido.')}for(const h of history){if(!h||typeof h.id!=='string'||!Number.isFinite(h.at)||!Number.isFinite(h.rating)||h.rating<1||h.rating>4||!Number.isFinite(h.due))throw Error('Historial inválido.')}}
 function restoreData(e){let f=e.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{try{let x=JSON.parse(reader.result);if(x.version===2){validProgress(x.cards,x.history);const validIds=new Set(allCards().map(c=>c.id)),cards=Object.fromEntries(Object.entries(x.cards).filter(([id])=>validIds.has(id))),history=x.history.filter(h=>validIds.has(h.id));if(confirm(`¿Restaurar el progreso de ${Object.keys(cards).length} tarjeta(s)?`)){db.cards=cards;db.history=history;save();home()}return}if(x.version!==1||!Array.isArray(x.lessons))throw Error('No es una copia válida.');validProgress(x.cards,x.history);x.lessons.forEach(l=>validLesson(l));if(new Set(x.lessons.map(l=>l.date)).size!==x.lessons.length)throw Error('Fechas duplicadas.');if(confirm('¿Reemplazar todos tus datos locales por esta copia antigua?')){db=x;mergeBundled();migrateStableCardIds();save();home()}}catch(err){document.getElementById('msg').textContent=err.message}};reader.readAsText(f)}

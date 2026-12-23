@@ -1,0 +1,16 @@
+{
+  "model": "dicta-il/dictabert-large-char-menaked",
+  "revision": "d311fbf7c403e50b040440e4859ac78064d025d0",
+  "status": "preliminary-static-review-only",
+  "files": {
+    "BertForDiacritization.py": "f9889b5b9759e96a6b4846ffe11c500f9e150225f3d45f370c1244c7ec4e128a",
+    "config.json": "296542de4279f3c252a9566bc78b5182162c5677bfdc26a50cfbb230c7d9f5f0",
+    "tokenizer_config.json": "d742c6b550860659466c889e0983fe808e29c49511f8442f915c4c511859ff92"
+  },
+  "constraints": {
+    "productionApproved": false,
+    "allowPickle": false,
+    "allowCredentials": false,
+    "requireOriginalConsonants": true
+  }
+}

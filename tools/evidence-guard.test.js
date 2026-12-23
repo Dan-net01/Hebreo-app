@@ -1,0 +1,12 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {criteria}=require('./linguistic-review');
+const {createEvidenceGuard}=require('./linguistic-reinforced-benchmark');
+const verdict=()=>({...Object.fromEntries(criteria.map(k=>[k,'pass'])),evidenceByCriterion:Object.fromEntries(criteria.map(k=>[k,'synthetic evidence']))});
+const audit=(over={})=>({...Object.fromEntries(criteria.map(k=>[k,'consistent'])),...over});
+const response=a=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(a)}]}]});
+const guard=data=>createEvidenceGuard({apiKey:'test',model:'test',fetchImpl:async()=>({ok:true,json:async()=>data})});
+test('consistent verdict remains pass',async()=>assert.equal((await guard(response(audit()))({word:[],verdict:verdict()})).translation,'pass'));
+for(const status of ['contradiction','uncertain'])test(status+' vetoes pass',async()=>assert.equal((await guard(response(audit({translation:status})))({word:[],verdict:verdict()})).translation,'uncertain'));
+test('audit cannot upgrade fail',async()=>{const v=verdict();v.translation='fail';assert.equal((await guard(response(audit()))({word:[],verdict:v})).translation,'fail')});
+for(const [name,data] of [['missing criterion',response({})],['invalid status',response(audit({translation:'yes'}))],['incomplete',{status:'incomplete'}],['refusal',{status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]}]])test(name,async()=>assert.rejects(()=>guard(data)({word:[],verdict:verdict()})));

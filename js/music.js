@@ -1,0 +1,44 @@
+
+(function(){
+'use strict';
+const base64=STUDY_MUSIC_BASE64;
+const audio=document.getElementById('studyMusicAudio'), vocabulary=document.getElementById('dailyAudioEl'), wordAudio=document.getElementById('cardPronAudio');
+const playButtons=[...document.querySelectorAll('[data-music-play]')], muteButtons=[...document.querySelectorAll('[data-music-mute]')], sliders=[...document.querySelectorAll('[data-music-range]')], percentages=[...document.querySelectorAll('[data-music-percent]')], statuses=[...document.querySelectorAll('[data-music-status]')];
+const key='hebreo-alef-study-music-v1';
+let level=18, muted=false, url=null, errorMessage='';
+try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&Number.isFinite(saved.level))level=Math.min(100,Math.max(0,Math.round(saved.level)));if(saved&&typeof saved.muted==='boolean')muted=saved.muted;}catch(e){}
+function savePrefs(){try{localStorage.setItem(key,JSON.stringify({level,muted}))}catch(e){}}
+function voicePlaying(){return [vocabulary,wordAudio].some(el=>el&&!el.paused&&!el.ended)}
+function effectiveVolume(){return (muted?0:level/100)*(voicePlaying()?0.22:1)}
+function update(){
+ let target=effectiveVolume();try{audio.volume=target}catch(e){}
+ audio.muted=muted||level===0;
+ const playing=!audio.paused&&!audio.ended;
+ playButtons.forEach(b=>{b.textContent=playing?'Ⅱ':'▶';b.setAttribute('aria-label',playing?'Pausar música de fondo':'Reproducir música de fondo');b.setAttribute('aria-pressed',String(playing));b.title=playing?'Pausar música':'Reproducir música'});
+ muteButtons.forEach(b=>{const silent=muted||level===0;b.textContent=silent?'🔇':'🔊';b.setAttribute('aria-label',silent?'Activar sonido de música':'Silenciar música');b.setAttribute('aria-pressed',String(silent));b.title=silent?'Activar sonido':'Silenciar música'});
+ sliders.forEach(s=>{s.value=String(level);s.setAttribute('aria-valuetext',level+' por ciento')});
+ percentages.forEach(p=>{p.value=level+'%';p.textContent=level+'%'});
+ const status=errorMessage||(playing?(muted||level===0?'Silenciada':voicePlaying()?'Sonando · baja durante vocabulario':'Sonando · repetición continua'):'En pausa');
+ statuses.forEach(s=>{if(s.textContent!==status)s.textContent=status})
+}
+function source(){
+ if(url)return;
+ const bin=atob(base64);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ url=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));audio.src=url;audio.loop=true;
+}
+async function toggle(){
+ errorMessage='';
+ if(!audio.paused){audio.pause();update();return}
+ try{source();update();await audio.play();}catch(e){errorMessage='Tocá ▶ para volver a intentar';}
+ update()
+}
+function changeVolume(e){level=Math.min(100,Math.max(0,Math.round(Number(e.currentTarget.value)||0)));muted=false;savePrefs();update()}
+function toggleMute(){if(level===0){level=18;muted=false}else muted=!muted;savePrefs();update()}
+playButtons.forEach(b=>b.addEventListener('click',toggle));
+muteButtons.forEach(b=>b.addEventListener('click',toggleMute));
+sliders.forEach(s=>s.addEventListener('input',changeVolume));
+['play','playing','pause','ended','emptied'].forEach(e=>{audio.addEventListener(e,update);if(vocabulary)vocabulary.addEventListener(e,update);if(wordAudio&&wordAudio!==vocabulary)wordAudio.addEventListener(e,update)});
+audio.addEventListener('error',()=>{errorMessage='No se pudo iniciar el piano; volvé a intentar';update()});
+window.addEventListener('pagehide',e=>{if(!e.persisted&&url){URL.revokeObjectURL(url);url=null}});
+update();
+})();

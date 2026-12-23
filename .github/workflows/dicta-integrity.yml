@@ -1,0 +1,39 @@
+name: Dicta integrity preflight
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dicta-integrity.yml'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify source and inspect weight metadata
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, urllib.request, tempfile, subprocess
+          m=json.loads(pathlib.Path('tools/dicta-audit-manifest.json').read_text())
+          base='https://huggingface.co/'
+          def get(url, limit):
+              with urllib.request.urlopen(url,timeout=30) as r:
+                  b=r.read(limit+1)
+              if len(b)>limit: raise ValueError('Oversized response')
+              return b
+          with tempfile.TemporaryDirectory() as d:
+              for name in m['files']:
+                  pathlib.Path(d,name).write_bytes(get(base+m['model']+'/resolve/'+m['revision']+'/'+name,500000))
+              subprocess.run(['python3','tools/dicta-verify-files.py',d,'tools/dicta-audit-manifest.json'],check=True)
+          tree=json.loads(get(base+'api/models/'+m['model']+'/tree/'+m['revision']+'?expand=true',2000000))
+          weights=[x for x in tree if x.get('path')=='model.safetensors']
+          if len(weights)!=1: raise ValueError('Expected one safetensors file')
+          w=weights[0]
+          digest=w.get('lfs',{}).get('oid','')
+          if len(digest)!=64 or any(c not in '0123456789abcdef' for c in digest): raise ValueError('Missing SHA256')
+          print(json.dumps({'weightPath':w['path'],'size':w['size'],'expectedSha256':digest}))
+          PY

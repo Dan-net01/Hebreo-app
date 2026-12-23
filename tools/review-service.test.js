@@ -10,7 +10,7 @@ function fixture(){
  const words=Array.from({length:20},(_,i)=>['מִלָּה '+i,'palabra '+i,i<10?'Sustantivo':i<15?'Adjetivo':'Verbo','test','test','test']);
  const assets=words.flatMap(w=>['image','hebrew','spanish','example'].map(role=>({word:w[0],role,path:w[0]+'/'+role,sha256})));
  assets.push({role:'daily',path:'daily',sha256});
- const pass=()=>({...Object.fromEntries(fields.map(f=>[f,'pass'])),evidence:'synthetic evidence'});
+ const pass=()=>({...Object.fromEntries(fields.map(f=>[f,'pass'])),evidence:'synthetic evidence',evidenceByCriterion:Object.fromEntries(fields.map(f=>[f,'synthetic evidence for '+f]))});
  return {pkg:{lesson:{words},assets},opts:{producer:'producer',reviewer:'reviewer',readAsset:async()=>bytes,reviewWord:async()=>pass(),reviewDaily:async()=>({decision:'pass',evidence:'synthetic evidence'})},pass,bytes};
 }
 test('accepts complete simulated review and passes original bytes',async()=>{const {pkg,opts,pass,bytes}=fixture();let calls=0;opts.reviewWord=async({assets})=>{calls++;assert.equal(assets.length,4);for(const a of assets)assert.deepEqual(a.bytes,bytes);return pass()};const r=await reviewPackage(pkg,opts);assert.equal(calls,20);assert.equal(r.words.length,20);assert.equal(r.daily.decision,'pass')});
@@ -25,3 +25,8 @@ test('rejects daily rejection',async()=>{const {pkg,opts}=fixture();opts.reviewD
 
 test('final gate rejects missing daily evidence',async()=>{const {pkg,opts}=fixture();const {validateReview}=require('./validate-review');pkg.semanticReview=await reviewPackage(pkg,opts);assert.equal(validateReview(pkg).ok,true);delete pkg.semanticReview.daily.evidence;assert.equal(validateReview(pkg).ok,false)});
 test('final gate rejects whitespace daily evidence',async()=>{const {pkg,opts}=fixture();const {validateReview}=require('./validate-review');pkg.semanticReview=await reviewPackage(pkg,opts);pkg.semanticReview.daily.evidence=' ';assert.equal(validateReview(pkg).ok,false)});
+
+for(const field of fields){
+ test('service rejects missing evidence for '+field,async()=>{const {pkg,opts,pass}=fixture();opts.reviewWord=async()=>{const r=pass();delete r.evidenceByCriterion[field];return r};await assert.rejects(reviewPackage(pkg,opts),/Word review failed/)});
+ test('final gate rejects missing evidence for '+field,async()=>{const {pkg,opts}=fixture();const {validateReview}=require('./validate-review');pkg.semanticReview=await reviewPackage(pkg,opts);assert.equal(validateReview(pkg).ok,true);delete pkg.semanticReview.words[0].evidenceByCriterion[field];assert.equal(validateReview(pkg).ok,false)});
+}

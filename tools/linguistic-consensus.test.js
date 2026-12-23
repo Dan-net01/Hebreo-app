@@ -1,0 +1,15 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {criteria}=require('./linguistic-review');
+const {createConsensusReviewer}=require('./linguistic-consensus');
+const word=['סֵפֶר','libro','Sustantivo','sefer','יֵשׁ לִי סֵפֶר.','Tengo un libro.'];
+const v=(over={})=>({...Object.fromEntries(criteria.map(k=>[k,'pass'])),...over,evidenceByCriterion:Object.fromEntries(criteria.map(k=>[k,'synthetic '+k]))});
+const make=(a,b)=>createConsensusReviewer({primary:async()=>a,secondary:async()=>b});
+test('unanimous pass',async()=>assert.ok(criteria.every(k=>v()[k]==='pass')&& (await make(v(),v())({word})).niqqud==='pass'));
+test('one fail vetoes',async()=>assert.equal((await make(v(),v({translation:'fail'}))({word})).translation,'fail'));
+test('uncertain blocks',async()=>assert.equal((await make(v({grammar:'uncertain'}),v())({word})).grammar,'uncertain'));
+test('missing lemma vowels veto',async()=>assert.equal((await make(v(),v())({word:['ספר',...word.slice(1)]})).niqqud,'fail'));
+test('missing example vowels veto',async()=>{const w=[...word];w[4]='יש לי ספר';assert.equal((await make(v(),v())({word:w})).niqqud,'fail')});
+test('missing evidence rejects',async()=>assert.rejects(()=>make(v(),{...v(),evidenceByCriterion:{}})({word})));
+test('same callback rejects',()=>{const f=async()=>v();assert.throws(()=>createConsensusReviewer({primary:f,secondary:f}))});
+test('provider outage rejects',async()=>assert.rejects(()=>createConsensusReviewer({primary:async()=>v(),secondary:async()=>{throw Error('offline')}})({word})));

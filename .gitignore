@@ -1,0 +1,5 @@
+# Recursos multimedia pesados ya instalados localmente en el teléfono.
+# Se distribuyen mediante paquetes de versión, no en cada actualización Git.
+js/media.js
+js/music-data.js
+

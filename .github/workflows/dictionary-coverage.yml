@@ -52,3 +52,18 @@ jobs:
               if strip(x.get('word','')) in targets:
                   print(json.dumps({k:x[k] for k in ('word','lang_code','pos','forms','sounds','senses') if k in x},ensure_ascii=False)[:6000])
           PY
+      - name: Evaluate independent meaning coverage
+        run: |
+          node <<'JS'
+          const fs=require('node:fs');
+          const {createMeaningLookup}=require('./tools/dictionary-meaning');
+          const {cases}=require('./tools/linguistic-holdout');
+          const rows=fs.readFileSync('/tmp/hebrew-dictionary.jsonl','utf8').split('\n').filter(x=>x.trim()).map(x=>JSON.parse(x));
+          const lookup=createMeaningLookup(rows,{sourceUrl:'https://kaikki.org/eswiktionary/Hebreo/index.html',license:'Pending verification; diagnostic only'});
+          const selected=cases.filter(c=>c.expected==='pass'||c.criterion==='translation');
+          const results=selected.map(c=>({id:c.id,expected:c.expected,...lookup({word:c.word})}));
+          console.log(JSON.stringify(results,null,2));
+          const falseApprovals=results.filter(x=>x.expected==='reject'&&x.decision==='pass').length;
+          console.log(JSON.stringify({valid:results.filter(x=>x.expected==='pass').length,confirmed:results.filter(x=>x.expected==='pass'&&x.decision==='pass').length,falseApprovals}));
+          if(falseApprovals)process.exitCode=1;
+          JS

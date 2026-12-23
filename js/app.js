@@ -276,10 +276,20 @@ async function exportData(){
    if(error.name==='AbortError')return;
   }
  }
- try{
-  if(await shareFileSafely(file,'Copia de seguridad de Hebreo Alef'))return;
- }catch(error){
-  if(error.name==='AbortError')return;
+ // Acode's embedded viewer routes blob downloads to Android DownloadManager.
+ // Offer this route only in standalone Chrome on Android.
+ const browserAgent=navigator.userAgent;
+ const standaloneChrome=/Android/.test(browserAgent)&&/Chrome\//.test(browserAgent)&&!/; wv\b|Version\/4\.0/.test(browserAgent);
+ if(standaloneChrome){
+  const url=URL.createObjectURL(file);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  return;
  }
  showBackupParts(text,name);
 }

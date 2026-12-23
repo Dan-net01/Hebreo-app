@@ -1,0 +1,17 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createOpenAILinguisticReviewer}=require('./openai-linguistic');
+const {criteria}=require('./linguistic-review');
+const word=['סֵפֶר','libro','Sustantivo','sefer','יֵשׁ לִי סֵפֶר','Tengo un libro'];
+const verdict=()=>({...Object.fromEntries(criteria.map(k=>[k,'pass'])),evidenceByCriterion:Object.fromEntries(criteria.map(k=>[k,'synthetic '+k]))});
+const response=v=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(v)}]}]});
+const opts=fetchImpl=>({apiKey:'test-only',model:'test-model',fetchImpl});
+const mock=data=>async()=>({ok:true,json:async()=>data});
+test('strict schema and valid verdict',async()=>{const review=createOpenAILinguisticReviewer(opts(async(url,req)=>{assert.equal(url,'https://api.openai.com/v1/responses');const b=JSON.parse(req.body);assert.equal(b.store,false);assert.equal(b.text.format.strict,true);assert.equal(b.text.format.schema.additionalProperties,false);assert.deepEqual(JSON.parse(b.input[1].content).word,word);return {ok:true,json:async()=>response(verdict())}}));assert.equal((await review({word})).translation,'pass')});
+test('uncertainty preserved',async()=>{const v=verdict();v.niqqud='uncertain';assert.equal((await createOpenAILinguisticReviewer(opts(mock(response(v))))({word})).niqqud,'uncertain')});
+for(const [name,data] of [['incomplete',{status:'incomplete'}],['refusal',{status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]}],['missing output',{status:'completed',output:[]}],['missing evidence',response({...verdict(),evidenceByCriterion:{}})],['invalid verdict',response({...verdict(),translation:'yes'})],['malformed JSON',{status:'completed',output:[{type:'message',content:[{type:'output_text',text:'bad'}]}]}]])test(name,async()=>assert.rejects(()=>createOpenAILinguisticReviewer(opts(mock(data)))({word})));
+test('HTTP failure',async()=>assert.rejects(()=>createOpenAILinguisticReviewer(opts(async()=>({ok:false,status:429})))({word})));
+test('network failure',async()=>assert.rejects(()=>createOpenAILinguisticReviewer(opts(async()=>{throw Error('offline')}))({word})));
+test('missing credentials',()=>assert.throws(()=>createOpenAILinguisticReviewer({apiKey:'',model:'test'})));
+test('missing model',()=>assert.throws(()=>createOpenAILinguisticReviewer({apiKey:'test',model:''})));

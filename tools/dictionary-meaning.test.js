@@ -1,0 +1,15 @@
+'use strict';
+const test=require('node:test'),a=require('node:assert/strict');
+const {createMeaningLookup}=require('./dictionary-meaning');
+const row={word:'חלון',lang_code:'he',pos:'noun',senses:[{id:'fixture',glosses:['Ventana.']}]};
+const meta={sourceUrl:'https://example.org/fixture',license:'fixture'};
+const word=['חַלּוֹן','ventana','Sustantivo','jalon','זֶה חַלּוֹן','Esto es una ventana'];
+const lookup=createMeaningLookup([row],meta);
+test('case and terminal punctuation normalized',()=>a.equal(lookup({word}).decision,'pass'));
+test('wrong gloss uncertain',()=>a.equal(lookup({word:[word[0],'puerta',...word.slice(2)]}).decision,'uncertain'));
+test('wrong category uncertain',()=>a.equal(lookup({word:[...word.slice(0,2),'Verbo',...word.slice(3)]}).decision,'uncertain'));
+test('meaning does not certify vowels',()=>a.match(lookup({word:['חָלוֹן',...word.slice(1)]}).scope,/no vocalization/));
+test('definition and source retained',()=>a.deepEqual(lookup({word}).matches[0],{definition:'Ventana.',headword:'חלון',senseId:'fixture',...meta}));
+test('complex definition not silently simplified',()=>a.equal(createMeaningLookup([{...row,senses:[{glosses:['Ventana, abertura.']}]}],meta)({word}).decision,'uncertain'));
+test('wrong language excluded',()=>a.equal(createMeaningLookup([{...row,lang_code:'es'}],meta)({word}).decision,'uncertain'));
+test('attribution mandatory',()=>a.throws(()=>createMeaningLookup([row],{})));

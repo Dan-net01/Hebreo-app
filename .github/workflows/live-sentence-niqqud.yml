@@ -1,0 +1,27 @@
+name: Live sentence niqqud benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Reviewer model
+        required: true
+        default: gpt-4.1-mini
+permissions:
+  contents: read
+concurrency:
+  group: live-sentence-niqqud
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tools/sentence-niqqud-benchmark.js
+        env:
+          HEBREO_RUN_LIVE_BENCHMARK: 'yes'
+          HEBREO_REVIEWER_OPENAI_KEY: ${{ secrets.HEBREO_REVIEWER_OPENAI_KEY }}
+          HEBREO_REVIEWER_MODEL: ${{ inputs.model }}

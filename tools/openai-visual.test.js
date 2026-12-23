@@ -1,0 +1,16 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createOpenAIVisualReviewer}=require('./openai-visual');
+const bytes=Buffer.from([137,80,78,71,13,10,26,10,0]);
+const candidate={word:['סֵפֶר','libro','Sustantivo','sefer','יֵשׁ לִי סֵפֶר','Tengo un libro'],assets:[{role:'image',bytes}]};
+const response=v=>({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(v)}]}]});
+const make=fetchImpl=>createOpenAIVisualReviewer({apiKey:'test',model:'test',fetchImpl});
+const mock=data=>async()=>({ok:true,json:async()=>data});
+test('original bytes sent with strict schema',async()=>{const review=make(async(url,req)=>{const b=JSON.parse(req.body);assert.equal(b.input[1].content[1].image_url,'data:image/png;base64,'+bytes.toString('base64'));assert.equal(b.text.format.strict,true);return {ok:true,json:async()=>response({image:'pass',evidence:'synthetic'})}});assert.equal((await review(candidate)).image,'pass')});
+for(const image of ['fail','uncertain'])test('preserve '+image,async()=>assert.equal((await make(mock(response({image,evidence:'synthetic'})))(candidate)).image,image));
+for(const [name,data] of [['missing evidence',response({image:'pass'})],['invalid verdict',response({image:'yes',evidence:'test'})],['incomplete',{status:'incomplete'}],['refusal',{status:'completed',output:[{type:'message',content:[{type:'refusal'}]}]}]])test(name,async()=>assert.rejects(()=>make(mock(data))(candidate)));
+test('missing image',async()=>assert.rejects(()=>make(mock({}))({...candidate,assets:[]})));
+test('duplicate image',async()=>assert.rejects(()=>make(mock({}))({...candidate,assets:[...candidate.assets,...candidate.assets]})));
+test('unsupported bytes',async()=>assert.rejects(()=>make(mock({}))({...candidate,assets:[{role:'image',bytes:Buffer.from('bad')}]})));
+test('HTTP error',async()=>assert.rejects(()=>make(async()=>({ok:false,status:429}))(candidate)));
+test('network error',async()=>assert.rejects(()=>make(async()=>{throw Error('offline')})(candidate)));

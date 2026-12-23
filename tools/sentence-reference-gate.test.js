@@ -1,0 +1,13 @@
+'use strict';
+const test=require('node:test'),a=require('node:assert/strict');
+const {createSentenceReferenceGate}=require('./sentence-reference-gate');
+const word=['דֶּלֶת','puerta','Sustantivo','delet','הַדֶּלֶת פְּתוּחָה','La puerta está abierta'];
+const states=['pass','fail','uncertain'];
+for(const x of states)for(const y of states)for(const z of states)test([x,y,z].join('/'),async()=>{const calls=[];const make=(role,decision)=>async()=>{calls.push(role);return {decision,evidence:role+' fixture'};};const f=createSentenceReferenceGate({reference:make('reference',x),primary:make('primary',y),secondary:make('secondary',z)});const result=await f({word});const expected=[x,y,z].find(v=>v!=='pass')||'pass';a.equal(result.decision,expected);a.equal(calls.length,x!=='pass'?1:y!=='pass'?2:3);});
+const pass=()=>({decision:'pass',evidence:'fixture'});
+test('duplicate provider rejected',()=>a.throws(()=>createSentenceReferenceGate({reference:pass,primary:pass,secondary:()=>pass()})));
+test('missing provider rejected',()=>a.throws(()=>createSentenceReferenceGate({reference:pass,primary:()=>pass()})));
+test('missing evidence rejected',async()=>a.rejects(createSentenceReferenceGate({reference:()=>({decision:'pass'}),primary:pass,secondary:()=>pass()})({word})));
+test('provider failure propagates',async()=>a.rejects(createSentenceReferenceGate({reference:()=>{throw Error('offline')},primary:pass,secondary:()=>pass()})({word}),/offline/));
+test('invalid word rejected',async()=>a.rejects(createSentenceReferenceGate({reference:pass,primary:()=>pass(),secondary:async()=>pass()})({word:[]})));
+test('mutation isolated',async()=>{const f=createSentenceReferenceGate({reference:({word})=>{word[0]='changed';return pass()},primary:({word:w})=>{a.equal(w[0],word[0]);return pass()},secondary:pass});a.equal((await f({word})).decision,'pass');});

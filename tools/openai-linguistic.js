@@ -4,8 +4,8 @@ function createOpenAILinguisticReviewer({apiKey=process.env.HEBREO_REVIEWER_OPEN
  if(!apiKey?.trim()||!model?.trim())throw Error('Reviewer API key and model required');
  return createLinguisticReviewer({evaluate:async({rubric,word,criteria})=>{
  const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
- const schema=object({...Object.fromEntries(criteria.map(k=>[k,{type:'string',enum:['pass','fail','uncertain']} ])),evidenceByCriterion:object(Object.fromEntries(criteria.map(k=>[k,{type:'string'}])))});
- const response=await fetchImpl('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,store:false,input:[{role:'system',content:rubric},{role:'user',content:JSON.stringify({word})}],text:{format:{type:'json_schema',name:'linguistic_review',strict:true,schema}}})});
+ const schema=object({evidenceByCriterion:object(Object.fromEntries(criteria.map(k=>[k,{type:'string'}]))),...Object.fromEntries(criteria.map(k=>[k,{type:'string',enum:['pass','fail','uncertain']} ]))});
+ const response=await fetchImpl('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+apiKey,'Content-Type':'application/json'},signal:AbortSignal.timeout(90000),body:JSON.stringify({model,store:false,input:[{role:'system',content:rubric},{role:'user',content:JSON.stringify({hebrewLemma:word[0],spanishGloss:word[1],lexicalCategory:word[2],transliteration:word[3],hebrewExample:word[4],spanishExample:word[5]})}],text:{format:{type:'json_schema',name:'linguistic_review',strict:true,schema}}})});
  if(!response.ok)throw Error('Reviewer API HTTP '+response.status);
  const data=await response.json();
  if(data.status!=='completed')throw Error('Incomplete reviewer response');

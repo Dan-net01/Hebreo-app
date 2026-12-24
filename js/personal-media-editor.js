@@ -1,6 +1,7 @@
+import {decodePersonalMedia} from './personal-media-decode.js';
 import {readPersonalCard,savePersonalMedia,validatePersonalMedia} from './personal-card-store.js';
 import {startPersonalRecording} from './personal-audio-recorder.js';
-export function createPersonalMediaEditor({key,role,factory,decode,record=startPersonalRecording,urls=URL}){
+export function createPersonalMediaEditor({key,role,factory,decode=decodePersonalMedia,record=startPersonalRecording,urls=URL}){
  if(typeof decode!=='function')throw Error('Se requiere comprobación de decodificación');
  let pending=null,url=null,version=null,recording=null,busy=false,closed=false;
  const clear=()=>{if(url)urls.revokeObjectURL(url);url=null;pending=null};
@@ -21,7 +22,8 @@ export function createPersonalMediaEditor({key,role,factory,decode,record=startP
    recording=active;return true;
   })},
   async stop(){return exclusive(async()=>{if(!recording)throw Error('No hay grabación');const active=recording;recording=null;return preview(await active.stop())})},
-  async save(){return exclusive(async()=>{
+  async save({confirmed=false}={}){return exclusive(async()=>{
+   if(confirmed!==true)throw Error('Confirmá la vista previa antes de guardar');
    if(!pending||version===null||recording)throw Error('Prepará y escuchá o visualizá el archivo primero');
    const row=await savePersonalMedia({key,role,blob:pending,expectedVersion:version},factory);
    version=row.version;clear();return row;

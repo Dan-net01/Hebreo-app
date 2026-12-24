@@ -48,15 +48,21 @@ public class Delivery extends JobService {
   File tmp=new File(f+".part");Files.write(tmp.toPath(),b);Files.move(tmp.toPath(),f.toPath(),StandardCopyOption.ATOMIC_MOVE);
  }
  static String read(File f)throws Exception{return new String(Files.readAllBytes(f.toPath()),UTF_8);}
+ static void verify(String message,String signature)throws Exception{
+  byte[] der=Base64.getDecoder().decode(PIN);
+  if(der.length!=44||!Arrays.equals(Arrays.copyOf(der,12),Base64.getDecoder().decode("MCowBQYDK2VwAyEA")))throw new SecurityException();
+  org.bouncycastle.crypto.signers.Ed25519Signer verifier=new org.bouncycastle.crypto.signers.Ed25519Signer();
+  verifier.init(false,new org.bouncycastle.crypto.params.Ed25519PublicKeyParameters(der,12));
+  byte[] data=message.getBytes(UTF_8);
+  verifier.update(data,0,data.length);
+  if(!verifier.verifySignature(Base64.getDecoder().decode(signature)))throw new SecurityException();
+ }
  static void sync(Context c,boolean background)throws Exception{
   synchronized(LOCK){
    File dir=c.getFilesDir();
    JSONObject signed=new JSONObject(new String(get(RAW+"main/mobile-catalog.json",2000000),UTF_8));
-   Signature proof=Signature.getInstance("Ed25519");
-   proof.initVerify(KeyFactory.getInstance("Ed25519").generatePublic(new java.security.spec.X509EncodedKeySpec(Base64.getDecoder().decode(PIN))));
    String payloadText=signed.getString("payload");
-   proof.update(("HebreoAlef/mobile-catalog/v1\n"+payloadText).getBytes(UTF_8));
-   if(!proof.verify(Base64.getDecoder().decode(signed.getString("signature"))))throw new SecurityException();
+   verify("HebreoAlef/mobile-catalog/v1\n"+payloadText,signed.getString("signature"));
    JSONObject index=new JSONObject(payloadText);
    String sha=index.getString("commit");
    if(!sha.matches("[a-f0-9]{40}"))throw new IOException();
@@ -72,10 +78,7 @@ public class Delivery extends JobService {
     File manifest=new File(dir,id);
     if(!manifest.exists())write(manifest,get(RAW+sha+"/"+path,6000000));
     JSONObject env=new JSONObject(read(manifest));String body=env.getString("payload");
-    Signature v=Signature.getInstance("Ed25519");
-    v.initVerify(KeyFactory.getInstance("Ed25519").generatePublic(new java.security.spec.X509EncodedKeySpec(Base64.getDecoder().decode(PIN))));
-    v.update(("HebreoAlef/sync/v1\n"+body).getBytes(UTF_8));
-    if(!v.verify(Base64.getDecoder().decode(env.getString("signature"))))throw new SecurityException();
+    verify("HebreoAlef/sync/v1\n"+body,env.getString("signature"));
     JSONObject payload=new JSONObject(body);JSONArray assets=payload.getJSONArray("assets");
     if(payload.getInt("schema")!=1||assets.length()!=81||!date.equals(payload.getJSONArray("lessons").getJSONObject(0).getString("date")))throw new IOException();
     long total=0;

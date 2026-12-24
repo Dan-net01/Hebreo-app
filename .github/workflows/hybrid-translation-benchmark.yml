@@ -1,0 +1,37 @@
+name: Hybrid translation benchmark pilot
+on:
+  push:
+    paths:
+      - '.github/workflows/hybrid-translation-benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Blind translation evaluation
+        env:
+          OPENAI_API_KEY: ${{ secrets.HEBREO_REVIEWER_OPENAI_KEY }}
+        run: |
+          python3 <<'PY'
+          import json,os,urllib.request
+          cases=json.loads("[[\"מַטְבֵּעַ\",\"moneda\",true],[\"מַטְבֵּעַ\",\"cuchillo\",false],[\"סַכִּין\",\"moneda\",false],[\"סַכִּין\",\"cuchillo\",true],[\"כַּף\",\"cuchara\",true],[\"כַּף\",\"tenedor\",false],[\"מַזְלֵג\",\"vaso\",false],[\"מַזְלֵג\",\"tenedor\",true],[\"כּוֹס\",\"vaso\",true],[\"כּוֹס\",\"plato\",false],[\"בַּיִת\",\"libro\",false],[\"בַּיִת\",\"casa\",true],[\"סֵפֶר\",\"libro\",true],[\"סֵפֶר\",\"casa\",false],[\"גָּדוֹל\",\"pequeño\",false],[\"גָּדוֹל\",\"grande\",true],[\"קָטָן\",\"pequeño\",true],[\"קָטָן\",\"grande\",false],[\"לִכְתֹּב\",\"leer\",false],[\"לִכְתֹּב\",\"escribir\",true],[\"לִקְרֹא\",\"leer\",true],[\"לִקְרֹא\",\"escribir\",false],[\"חַלּוֹן\",\"puerta\",false],[\"חַלּוֹן\",\"ventana\",true],[\"דֶּלֶת\",\"puerta\",true],[\"דֶּלֶת\",\"ventana\",false],[\"מַיִם\",\"leche\",false],[\"מַיִם\",\"agua\",true],[\"חָלָב\",\"leche\",true],[\"חָלָב\",\"agua\",false],[\"לֶחֶם\",\"arroz\",false],[\"לֶחֶם\",\"pan\",true],[\"אוֹר\",\"luz\",true],[\"אוֹר\",\"oscuridad\",false],[\"חֹשֶׁךְ\",\"luz\",false],[\"חֹשֶׁךְ\",\"oscuridad\",true],[\"לִישׁוֹן\",\"dormir\",true],[\"לִישׁוֹן\",\"correr\",false],[\"לָרוּץ\",\"dormir\",false],[\"לָרוּץ\",\"correr\",true]]")
+          inputs=[[i,h,s] for i,(h,s,y) in enumerate(cases)]
+          prompt='Evaluate whether each Spanish gloss is a valid modern Hebrew meaning of the vocalized word. Return only a JSON array of booleans in input order. Do not infer answers from order. '+json.dumps(inputs,ensure_ascii=False)
+          payload={'model':'gpt-5.4','input':prompt,'max_output_tokens':600,'store':False}
+          req=urllib.request.Request('https://api.openai.com/v1/responses',data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+os.environ['OPENAI_API_KEY'],'Content-Type':'application/json'})
+          with urllib.request.urlopen(req,timeout=90) as r: d=json.load(r)
+          print('Usage:',json.dumps(d.get('usage')))
+          out=''.join(c['text'] for o in d.get('output',[]) for c in o.get('content',[]) if c.get('type')=='output_text')
+          pred=json.loads(out)
+          assert isinstance(pred,list) and len(pred)==len(cases) and all(type(x) is bool for x in pred)
+          fp=fn=0
+          for (h,s,y),p in zip(cases,pred):
+              fp+=p and not y
+              fn+=y and not p
+              if p!=y: print('Mismatch:',h,s,'expected',y,'received',p)
+          print('Correct:',len(cases)-fp-fn,'/',len(cases),'false approvals:',fp,'false rejections:',fn)
+          print('Pilot only; labels manually curated, not independently sourced; production approval false')
+          assert fp==0 and fn==0
+          PY

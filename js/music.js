@@ -5,6 +5,7 @@ const base64=typeof STUDY_MUSIC_BASE64==='string'?STUDY_MUSIC_BASE64:null;
 const audio=document.getElementById('studyMusicAudio'), vocabulary=document.getElementById('dailyAudioEl'), wordAudio=document.getElementById('cardPronAudio');
 const playButtons=[...document.querySelectorAll('[data-music-play]')], muteButtons=[...document.querySelectorAll('[data-music-mute]')], sliders=[...document.querySelectorAll('[data-music-range]')], percentages=[...document.querySelectorAll('[data-music-percent]')], statuses=[...document.querySelectorAll('[data-music-status]')];
 const key='hebreo-alef-study-music-v1';
+let localTrack=null;
 let level=18, muted=false, url=null, errorMessage=base64?'':'Piano original no disponible';
 try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&Number.isFinite(saved.level))level=Math.min(100,Math.max(0,Math.round(saved.level)));if(saved&&typeof saved.muted==='boolean')muted=saved.muted;}catch(e){}
 function savePrefs(){try{localStorage.setItem(key,JSON.stringify({level,muted}))}catch(e){}}
@@ -23,6 +24,7 @@ function update(){
 }
 function source(){
  if(url)return;
+ if(localTrack){url=URL.createObjectURL(localTrack);audio.src=url;audio.loop=true;return;}
  if(!base64)throw Error('Original piano unavailable');
  const bin=atob(base64);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
  url=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));audio.src=url;audio.loop=true;
@@ -30,7 +32,7 @@ function source(){
 async function toggle(){
  errorMessage='';
  if(!audio.paused){audio.pause();update();return}
- try{source();update();await audio.play();}catch(e){errorMessage=base64?'Tocá ▶ para volver a intentar':'Piano original no disponible';}
+ try{source();update();await audio.play();}catch(e){errorMessage=(base64||localTrack)?'Tocá ▶ para volver a intentar':'Piano original no disponible';}
  update()
 }
 function changeVolume(e){level=Math.min(100,Math.max(0,Math.round(Number(e.currentTarget.value)||0)));muted=false;savePrefs();update()}
@@ -41,5 +43,25 @@ sliders.forEach(s=>s.addEventListener('input',changeVolume));
 ['play','playing','pause','ended','emptied'].forEach(e=>{audio.addEventListener(e,update);if(vocabulary)vocabulary.addEventListener(e,update);if(wordAudio&&wordAudio!==vocabulary)wordAudio.addEventListener(e,update)});
 audio.addEventListener('error',()=>{errorMessage='No se pudo iniciar el piano; volvé a intentar';update()});
 window.addEventListener('pagehide',e=>{if(!e.persisted&&url){URL.revokeObjectURL(url);url=null}});
+// Optional original-track recovery, without replacing the bundled piano.
+if(!base64){
+ const picker=document.createElement('input');picker.type='file';picker.accept='audio/*';picker.hidden=true;
+ const button=document.createElement('button');button.type='button';button.textContent='Recuperar piano original';
+ const anchor=playButtons[0];if(anchor){anchor.insertAdjacentElement('afterend',button);button.insertAdjacentElement('afterend',picker);}
+ button.addEventListener('click',()=>picker.click());
+ picker.addEventListener('change',async()=>{
+  const file=picker.files?.[0];if(!file)return;
+  button.disabled=true;
+  let ctx;
+  try{
+   const {loadLocalPiano}=await import('./local-piano.js');
+   ctx=new AudioContext();
+   const validated=await loadLocalPiano({file,audioContext:ctx});
+   audio.pause();if(url)URL.revokeObjectURL(url);url=null;
+   localTrack=validated.blob;errorMessage='Piano recuperado para esta sesión';
+  }catch(e){errorMessage='No se pudo validar el piano: '+e.message}
+  finally{if(ctx)await ctx.close().catch(()=>{});button.disabled=false;picker.value='';update();}
+ });
+}
 update();
 })();

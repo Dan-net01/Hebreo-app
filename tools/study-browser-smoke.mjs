@@ -78,7 +78,7 @@ try{
  const downloadEvent=page.waitForEvent('download');
  await page.evaluate(()=>{exportData()});
  const downloaded=await downloadEvent;
- assert.match(downloaded.suggestedFilename(),/^Copia de seguridad Hebreo Alef \\d{2}-\\d{2}-\\d{4}\.json$/);
+ assert.match(downloaded.suggestedFilename(),/^Copia de seguridad Hebreo Alef \d{2}-\d{2}-\d{4}\.json$/);
  const {readFile}=await import('node:fs/promises');
  assert.deepEqual(JSON.parse(await readFile(await downloaded.path(),'utf8')),saved);
  // Exercise the actual backup UI with a committed state.

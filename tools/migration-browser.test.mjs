@@ -118,3 +118,22 @@ test('installer preserves progress and rejects historical duplicates',async()=>{
  assert.equal(await readActiveState(db),after);
  }finally{db.close();}
 });
+
+test('study session confirms persistence and blocks simultaneous mutations',async()=>{
+ const {IDBFactory}=await import('fake-indexeddb');
+ const {initializeReleaseState}=await import('../js/release-storage.js');
+ const {createStudySession}=await import('../js/study-session.js');
+ const db=await openReleaseStorage(new IDBFactory());
+ try{
+ await initializeReleaseState(db,raw);
+ const session=createStudySession(db);
+ const pending=session.mutate(s=>{s.cards.a.reps++;s.history.push({id:'a',rating:4});});
+ await assert.rejects(session.mutate(()=>{}),/already in progress/);
+ const result=await pending;
+ assert.equal(result.state.cards.a.reps,8);
+ assert.equal(await readActiveState(db),JSON.stringify(result.state));
+ await assert.rejects(session.mutate(s=>{s.lessons=[];}),/Invalid study state/);
+ assert.equal(await readActiveState(db),JSON.stringify(result.state));
+ assert.equal(session.busy,false);
+ }finally{db.close();}
+});

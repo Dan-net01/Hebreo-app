@@ -53,7 +53,7 @@ try{
  console.log('Chromium: word replacement and signed catalog protection passed');
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
  await menu('Cambiar imagen');
- await page.locator('dialog input[type=file]').setInputFiles({name:'image.png',mimeType:'image/png',buffer:png});
+ await page.locator('dialog[open] input[type=file]').setInputFiles({name:'image.png',mimeType:'image/png',buffer:png});
  await page.locator('dialog button').filter({hasText:'Confirmar y guardar'}).waitFor();
  await page.waitForFunction(()=>{const button=[...document.querySelectorAll('dialog button')].find(x=>x.textContent.includes('Confirmar y guardar'));return button&&!button.disabled});
  await page.getByRole('button',{name:'Confirmar y guardar'}).click();
@@ -61,7 +61,7 @@ try{
  console.log('Chromium: imported image saved');
  await menu('Reemplazar audio');
  await page.getByRole('button',{name:'Palabra hebrea'}).click();
- await page.locator('dialog input[type=file]').setInputFiles({name:'speech.wav',mimeType:'audio/wav',buffer:wave()});
+ await page.locator('dialog[open] input[type=file]').setInputFiles({name:'speech.wav',mimeType:'audio/wav',buffer:wave()});
  await page.waitForFunction(()=>[...document.querySelectorAll('dialog button')].some(x=>x.textContent.includes('Confirmar y guardar')&&!x.disabled),{timeout:20000});
  await page.getByRole('button',{name:'Confirmar y guardar'}).click();
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();

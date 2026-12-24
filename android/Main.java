@@ -31,7 +31,27 @@ public class Main extends Activity {
    catch(Exception e){android.util.Log.e("AlefTest","Sync failed",e);runOnUiThread(()->{busy=false;update("Sin actualizar");});}
   }).start();
  }
- protected void onResume(){super.onResume();if(status!=null&&!busy)update("Local");}
+ long observedBackground;
+ final SharedPreferences.OnSharedPreferenceChangeListener syncListener=(prefs,key)->{
+  if("background".equals(key))runOnUiThread(()->applyBackground());
+ };
+ void applyBackground(){
+  if(status==null||busy||isFinishing())return;
+  long latest=getSharedPreferences("sync",0).getLong("background",0);
+  if(latest<=observedBackground)return;
+  observedBackground=latest;
+  update("Conectado");
+  web.evaluateJavascript("typeof syncUpdates==='function' && syncUpdates()",null);
+ }
+ protected void onResume(){
+  super.onResume();
+  getSharedPreferences("sync",0).registerOnSharedPreferenceChangeListener(syncListener);
+  if(status!=null&&!busy){update("Local");applyBackground();}
+ }
+ protected void onPause(){
+  getSharedPreferences("sync",0).unregisterOnSharedPreferenceChangeListener(syncListener);
+  super.onPause();
+ }
  protected void onCreate(Bundle b){
   super.onCreate(b);
   LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);

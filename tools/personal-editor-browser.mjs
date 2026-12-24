@@ -72,6 +72,38 @@ try{
  await page.getByRole('button',{name:'Escuchar palabra en hebreo'}).click();
  await page.waitForFunction(()=>!!document.getElementById('cardPronAudio')?.src);
  console.log('Chromium: imported WAV decodes and plays');
+ // Test the actual MediaRecorder workflow with Chromium's fake microphone.
+ await menu('Grabar audio');
+ await page.getByRole('button',{name:'Ejemplo en hebreo'}).click();
+ await page.getByRole('button',{name:'Grabar',exact:true}).click();
+ await page.getByRole('button',{name:'Finalizar grabación'}).waitFor();
+ await page.waitForTimeout(900);
+ await page.getByRole('button',{name:'Finalizar grabación'}).click();
+ try{await page.waitForFunction(()=>[...document.querySelectorAll('dialog[open] button')].some(x=>x.textContent.includes('Confirmar y guardar')&&!x.disabled),null,{timeout:12000})}
+ catch(e){console.error('RECORDER STATUS:',await page.locator('dialog[open] [role=status]').allTextContents());throw e}
+ await page.getByRole('button',{name:'Confirmar y guardar'}).click();
+ await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
+ console.log('Chromium: microphone recording decoded and saved');
+ // Closing and reopening must preserve the personal word, image and recordings.
+ await page.reload();
+ await page.locator('button[onclick="start(\'all\')"]').waitFor();
+ await page.locator('button[onclick="start(\'all\')"]').click();
+ await page.waitForFunction(()=>document.querySelector('section.study>.word')?.textContent==='מַצְפֵּן');
+ await page.getByRole('button',{name:'Mostrar respuesta'}).click();
+ await page.locator('.answer:not([hidden])').waitFor();
+ await page.waitForFunction(()=>!!document.querySelector('.answer img[src^="blob:"]'));
+ await page.getByRole('button',{name:'Escuchar ejemplo personal'}).click();
+ await page.waitForFunction(()=>!!document.getElementById('cardPronAudio')?.src);
+ console.log('Chromium: personal image, audio and word survive reload');
+ await menu('Editar palabra');
+ await page.locator('dialog form input').nth(1).fill('brújula de orientación');
+ await page.locator('dialog form input[type="checkbox"]').check();
+ await page.getByRole('button',{name:'Guardar corrección'}).click();
+ await page.locator('section.study>.word').waitFor();
+ await page.getByRole('button',{name:'Mostrar respuesta'}).click();
+ await page.waitForFunction(()=>document.querySelector('.answer:not([hidden])>.word')?.textContent==='brújula de orientación');
+ assert.equal(await page.locator('.answer img[src^="blob:"]').count(),0);
+ console.log('Chromium: Spanish correction invalidates incompatible image');
  page.once('dialog',d=>d.accept());
  await menu('Restaurar original');
  // The action dispatches asynchronously; acceptance follows its confirmation.

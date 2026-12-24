@@ -5,6 +5,10 @@ on:
       - 'js/*.js'
       - 'integrada.html'
       - 'tools/daily-sync-browser.mjs'
+      - 'tools/mobile-recovery-browser.mjs'
+      - 'tools/build-mobile.py'
+      - 'movil/Hebreo-Alef.html'
+      - 'css/app.css'
       - 'js/app.study-candidate.js'
       - 'tools/personal-editor-browser.mjs'
       - '.github/workflows/personal-editor-browser.yml'
@@ -34,6 +38,8 @@ jobs:
           trap 'kill $!' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/personal-editor-test.html >/dev/null && break; sleep 1; done
           result=0
+          python3 tools/build-mobile.py --check || result=1
+          node tools/mobile-recovery-browser.mjs || result=1
           node tools/daily-sync-browser.mjs || result=1
           node tools/personal-editor-browser.mjs || result=1
           exit "$result"

@@ -8,12 +8,13 @@ export function createReleaseCoordinator({db,trustedPublicKey,fetchImpl=globalTh
  let busy=false;
  return {
  get busy(){return busy},
- async synchronize(){
+ async synchronize({skipCommit=null}={}){
   if(busy)throw Error('Synchronization already in progress');
   busy=true;
   const installed=[],repaired=[],revised=[];
   try{
    const {commit,dates}=await discoverReleases({fetchImpl});
+   if(commit===skipCommit)return {status:'complete',commit,installed,repaired,revised,unchanged:true,available:dates.length};
    const transport=createReleaseTransport({commit,fetchImpl});
    const state=JSON.parse(await readActiveState(db));
    if(!Array.isArray(state.lessons))throw Error('Invalid active lessons');
@@ -48,7 +49,7 @@ export function createReleaseCoordinator({db,trustedPublicKey,fetchImpl=globalTh
     if(result.added===1)installed.push(date);
     if(result.repaired)repaired.push(date);
    }
-   return {status:'complete',commit,installed,repaired,revised};
+   return {status:'complete',commit,installed,repaired,revised,available:dates.length};
   }catch(e){
    // Earlier successful transactions remain available. Never undo a valid lesson.
    return {status:'interrupted',installed,repaired,revised,error:e instanceof Error?e.message:'Synchronization failed'};

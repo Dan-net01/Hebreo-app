@@ -61,25 +61,39 @@ const signedLesson=date=>Object.hasOwn(db.releaseManifests||{},date);
 async function verifiedMedia(date,word,role){const {readVerifiedCardMedia}=await import('./verified-card-media.js');return readVerifiedCardMedia({db:studyStorage,trustedPublicKey:publicationKey,date,word,role})}
 
 let syncMessage='Falta configurar la clave pública de publicación. Podés estudiar sin conexión.';
-let lastCheck=0, pendingSync=null;
+let lastCheck=0,pendingSync=null,lastCommit=null;
+const syncStorageKey='alef-verified-check-v1';
+function lastSyncLabel(){
+ try{
+  const time=Number(localStorage.getItem(syncStorageKey));
+  if(time>0)return 'Última verificación en este navegador · '+new Date(time).toLocaleString('es-AR',{timeZone:'Asia/Jerusalem',dateStyle:'short',timeStyle:'short'});
+ }catch{}
+ return 'Todavía no se verificó el catálogo en este navegador.';
+}
 function showSync(){
  const status=document.getElementById('syncUpdatesStatus');
  if(status)status.textContent=syncMessage;
+ const last=document.getElementById('syncTime');
+ if(last)last.textContent=lastSyncLabel();
  const button=document.getElementById('syncUpdatesButton');
  if(button)button.disabled=!releaseCoordinator||!!pendingSync;
 }
-async function syncUpdates(){
+async function syncUpdates(automatic=false){
  if(!releaseCoordinator||pendingSync||studyBusy||view!=='home'||document.querySelector('dialog[open]'))return;
  lastCheck=Date.now();
  pendingSync=new AbortController();
  syncMessage='Verificando lecciones… Podés seguir estudiando.';
  showSync();
  try{
-  const result=await releaseCoordinator.synchronize();
+  const result=await releaseCoordinator.synchronize({skipCommit:automatic?lastCommit:null});
+  if(result.status==='complete'){
+   lastCommit=result.commit;
+   try{localStorage.setItem(syncStorageKey,String(Date.now()))}catch{}
+  }else{lastCommit=null;lastCheck=0}
   const {readActiveState}=await import('./verified-state.js');
   const latest=JSON.parse(await readActiveState(studyStorage));
   const summary=result.installed.length+' nuevas · '+result.repaired.length+' reparadas · '+result.revised.length+' revisadas.';
-  syncMessage=result.status==='complete'?'Verificación completa. '+summary:
+  syncMessage=result.status==='complete'?(result.unchanged?'Catálogo al día.':result.available===0?'El catálogo está conectado. Todavía no hay lecciones firmadas.':'Verificación completa. '+summary):
    pendingSync.signal.aborted?'Verificación pausada. Tocá Buscar para continuar.':
    'Verificación interrumpida. '+summary+' Volvé a intentar. '+result.error;
   if(view==='home'&&!studyBusy){db=latest;home()}
@@ -88,7 +102,11 @@ async function syncUpdates(){
  finally{pendingSync=null;showSync()}
 }
 function checkDaily(){
- if(!document.hidden&&navigator.onLine&&Date.now()-lastCheck>=30*MIN)syncUpdates();
+ if(document.hidden||view!=='home')return;
+ if(!navigator.onLine){
+  syncMessage='Sin conexión. Podés estudiar las lecciones guardadas.';showSync();return;
+ }
+ if(Date.now()-lastCheck>=30*MIN)syncUpdates(true);
 }
 function playVerified(card,role,lang,request){
  verifiedMedia(card.l.date,card.w[0],role).then(blob=>{
@@ -143,10 +161,10 @@ function wordVisual(l,w){let norm=w[0].normalize('NFC').replace(/[֑-ֽֿ-ׇ]/g,
 function visualMarkup(l,w){if(!revealed)return '';let v=wordVisual(l,w);if(!v)return '';return `<figure class="visual-card"><img src="${esc(v.data)}" alt="${esc(w[1])}" decoding="async"><a class="visual-source" href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">Fuente de la imagen</a></figure>`}
 function pronunciationMarkup(l,w){let v=wordVisual(l,w);return v?`<p class="pronunciation">Pronunciación: ${esc(v.pron)}</p>`:''}
 const app=document.getElementById('app');
-function header(title,sub,back=false){return `<header><div><div class="brand">HEBREO ALEF / מִלִּים</div><h1>${esc(title)}</h1><small>${esc(sub)}</small></div>${back?'<button class="outline" onclick="home()">← Barajas</button>':'<button class="outline" onclick="manage()">Restaurar</button>'}</header>`}
+function header(title,sub,back=false){return `<header><div><div class="brand">HEBREO ALEF / מִלִּים</div><h1>${esc(title)}</h1><small>${esc(sub)}</small></div>${back?'<button class="outline" onclick="home()">← Barajas</button>':'<button class="outline" onclick="manage()">Copias</button>'}</header>`}
 function stats(c){return `<div class="stats"><div class="stat"><strong class="new">${c.n}</strong><small>Nuevas</small></div><div class="stat"><strong class="learn">${c.l}</strong><small>Aprendiendo · listas</small></div><div class="stat"><strong class="due">${c.r}</strong><small>Repasos pendientes</small></div></div>`}
 function countText(c){return `<span class="new">${c.n}</span> · <span class="learn">${c.l}</span> · <span class="due">${c.r}</span>`}
-function home(){if(studyBusy)return;stopCardAudio();view='home';scope=null;current=null;revealed=false;const cs=allCards(),c=counters(cs);app.innerHTML=header('Mis barajas','Vocabulario diario · repetición espaciada')+(storageOK?'':'<p class="notice">El navegador no garantiza guardado local. Exportá una copia antes de cerrar.</p>')+stats(c)+`<button class="primary wide" onclick="start('all')">Repasar todas las tarjetas pendientes</button><section class="panel"><div class="row"><div><h3>Actualizaciones</h3><small>Lecciones verificadas desde GitHub</small></div><button id="syncUpdatesButton" onclick="syncUpdates()">↻ Buscar</button></div><p id="syncUpdatesStatus" role="status" class="muted" style="font-size:13px;margin-top:8px">Tu progreso permanece solamente en este teléfono.</p></section><div class="row section"><h2>Lecciones por fecha</h2><small>${db.lessons.length} día(s) · ${cs.length} tarjetas</small></div>`+db.lessons.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(l=>{let a=cs.filter(c=>c.l.date===l.date),k=counters(a);return `<section class="panel"><div class="row"><div><div class="tag">${esc(l.date)}</div><h2>${esc(l.title)}</h2></div><small>${l.words.length} palabras${l.words.some(w=>wordVisual(l,w))?" · "+l.words.filter(w=>wordVisual(l,w)).length+" imágenes":""}</small></div><div class="bar"><span style="width:${100*k.seen/(k.total||1)}%"></span></div><div class="stack">${['he','es'].map(d=>`<button class="deck" onclick="start('${l.date}|${d}')"><div><b>${d==='he'?'Hebreo → Español':'Español → Hebreo'}</b><small>${l.words.length} tarjetas independientes</small></div><span class="counts">${countText(counters(a.filter(c=>c.dir===d)))}</span></button>`).join('')}<button class="deck audio-deck" onclick="openDailyAudio('${l.date}')"><div><b>♫ Escucha pasiva</b><small>${dailyAudioHint(l.date)}</small></div><span>▶</span></button></div></section>`}).join('')+`<section class="panel"><h3>Datos y progreso</h3><p class="muted">${db.history.length} valoraciones registradas. Guardado en este navegador.</p><div class="actions"><button onclick="exportData()">Exportar copia</button><button onclick="manage()">Restaurar progreso</button><button onclick="historyView()">Historial</button></div></section><p class="muted" style="font-size:12px">Motor basado en FSRS-6, con pasos de aprendizaje propios y retención objetivo del 90 %. El progreso y tus ediciones quedan en este dispositivo.</p>`;showSync()}
+function home(){if(studyBusy)return;discardDownload();stopCardAudio();view='home';scope=null;current=null;revealed=false;const cs=allCards(),c=counters(cs);app.innerHTML=header('Mis barajas','Vocabulario diario · repetición espaciada')+(storageOK?'':'<p class="notice">El navegador no garantiza guardado local. Exportá una copia antes de cerrar.</p>')+stats(c)+`<button class="primary wide" onclick="start('all')">Repasar todas las tarjetas pendientes</button><section class="panel"><div class="row"><div><h3>Actualizaciones</h3><small>Lecciones verificadas desde GitHub</small></div><button id="syncUpdatesButton" onclick="syncUpdates()">↻ Buscar</button></div><p id="syncUpdatesStatus" role="status" class="muted" style="font-size:13px;margin-top:8px">Tu progreso permanece solamente en este teléfono.</p><small id="syncTime" style="display:block;margin-top:6px"></small></section><div class="row section"><h2>Lecciones por fecha</h2><small>${db.lessons.length} día(s) · ${cs.length} tarjetas</small></div>`+db.lessons.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(l=>{let a=cs.filter(c=>c.l.date===l.date),k=counters(a);return `<section class="panel"><div class="row"><div><div class="tag">${esc(l.date)}</div><h2>${esc(l.title)}</h2></div><small>${l.words.length} palabras${l.words.some(w=>wordVisual(l,w))?" · "+l.words.filter(w=>wordVisual(l,w)).length+" imágenes":""}</small></div><div class="bar"><span style="width:${100*k.seen/(k.total||1)}%"></span></div><div class="stack">${['he','es'].map(d=>`<button class="deck" onclick="start('${l.date}|${d}')"><div><b>${d==='he'?'Hebreo → Español':'Español → Hebreo'}</b><small>${l.words.length} tarjetas independientes</small></div><span class="counts">${countText(counters(a.filter(c=>c.dir===d)))}</span></button>`).join('')}<button class="deck audio-deck" onclick="openDailyAudio('${l.date}')"><div><b>♫ Escucha pasiva</b><small>${dailyAudioHint(l.date)}</small></div><span>▶</span></button></div></section>`}).join('')+`<section class="panel"><h3>Datos y progreso</h3><p class="muted">${db.history.length} valoraciones registradas. Guardado en este navegador.</p><div class="actions"><button onclick="exportData()">Exportar JSON</button><button onclick="manage()">Copias y recuperación</button><button onclick="historyView()">Historial</button></div></section><p class="muted" style="font-size:12px">Motor basado en FSRS-6, con pasos de aprendizaje propios y retención objetivo del 90 %. El progreso y tus ediciones quedan en este dispositivo.</p>`;showSync()}
 function pool(){return allCards().filter(c=>scope==='all'||scope===`${c.l.date}|${c.dir}`)}
 function start(s){pendingSync?.abort();view='study';scope=s;session=0;undo=null;next()}
 function next(){let p=pool(),t=Date.now();let ready=p.filter(c=>c.mem.due<=t&&c.mem.state!=='new').sort((a,b)=>a.mem.due-b.mem.due);let freshCards=p.filter(c=>c.mem.state==='new');current=ready[0]||freshCards[0]||null;revealed=false;renderStudy()}
@@ -349,7 +367,63 @@ if(cardPronPlayer&&typeof cardPronPlayer.addEventListener==='function'){
  cardPronPlayer.addEventListener('error',()=>{if(cardAudioUrl)cardAudioStatus('No se pudo reproducir el audio. Volvé a intentar.')})
 }
 
-function manage(){if(studyBusy)return;pendingSync?.abort();stopCardAudio();view='manage';app.innerHTML=header('Copias de seguridad','Restaurar únicamente el progreso',true)+`<section class="panel"><h2>Restaurar progreso</h2><p>Exportá una copia actual antes de continuar. Las lecciones y los archivos verificados no se reemplazarán.</p><input type="file" accept="application/json,.json" onchange="restoreData(event)"></section>`}
+let personalDownload=null;
+function discardDownload(){
+ if(personalDownload)URL.revokeObjectURL(personalDownload);
+ personalDownload=null;
+}
+function manage(){
+ if(studyBusy)return;
+ pendingSync?.abort();stopCardAudio();discardDownload();view='manage';
+ app.innerHTML=header('Copias de seguridad','Todo se procesa en este dispositivo',true)+`
+ <section class="panel">
+ <h2>Copia personal</h2>
+ <p>Incluye las cartas, el progreso, tus cambios, fotos y grabaciones del editor con su historial. Guardala en un lugar privado.</p>
+ <p class="muted">Los recursos oficiales se sincronizan por separado. Conservá también los archivos originales de la app y los MP3 diarios que asociaste a mano.</p>
+ <button class="primary wide" onclick="preparePersonal(this)">Preparar copia personal</button>
+ <a id="personalDownload" hidden>Descargar copia personal</a>
+ <p id="backupStatus" role="status"></p>
+ <h3>Recuperar en otro perfil</h3>
+ <p>Primero sincronizá las mismas lecciones. Para evitar sobrescribir datos, el perfil de destino debe estar sin valoraciones ni ediciones.</p>
+ <label for="personalInput">Seleccioná el archivo .alef</label>
+ <input id="personalInput" type="file" accept=".alef,application/octet-stream" onchange="recoverPersonal(this)">
+ </section>
+ <section class="panel"><h2>Progreso en JSON</h2>
+ <p>Recupera las valoraciones y el historial. Las ediciones personales y los archivos multimedia quedan fuera del JSON.</p>
+ <button onclick="exportData()">Exportar JSON</button>
+ <label for="progressInput">Restaurar progreso desde JSON</label>
+ <input id="progressInput" type="file" accept="application/json,.json" onchange="restoreData(event)"></section>`;
+}
+async function preparePersonal(button){
+ const status=document.getElementById('backupStatus'),link=document.getElementById('personalDownload');
+ discardDownload();link.hidden=true;button.disabled=true;status.textContent='Preparando la copia…';
+ try{
+  const {exportPersonal}=await import('./personal-backup.js');
+  const blob=await exportPersonal(studyStorage);
+  if(!link.isConnected)return;
+  const date=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem'}).format(new Date()).replaceAll('/','-');
+  link.href=personalDownload=URL.createObjectURL(blob);
+  link.download='Hebreo-Alef-'+date+'.alef';
+  link.hidden=false;link.style.color='var(--blue)';
+  status.textContent='Lista para descargar · '+Math.ceil(blob.size/1024)+' KB';
+ }catch(e){status.textContent='No se pudo preparar la copia. '+e.message}
+ finally{button.disabled=false}
+}
+async function recoverPersonal(input){
+ const file=input.files[0];if(!file||studyBusy)return;
+ const status=document.getElementById('backupStatus');
+ status.textContent='Comprobando la copia…';studyBusy=true;app.inert=true;
+ try{
+  const {restorePersonal}=await import('./personal-backup.js');
+  const applied=await restorePersonal(studyStorage,file,validProgress,({ratings,edits,files})=>
+   confirm('¿Recuperar '+ratings+' valoraciones, '+edits+' cartas personalizadas y '+files+' archivos?'));
+  if(!applied){status.textContent='Recuperación cancelada.';return}
+  const {readActiveState}=await import('./verified-state.js');
+  db=JSON.parse(await readActiveState(studyStorage));
+  status.textContent='Copia recuperada. Volvé a Barajas para estudiar.';
+ }catch(e){status.textContent='No se pudo recuperar la copia. '+e.message}
+ finally{input.value='';studyBusy=false;app.inert=false}
+}
 async function exportData(){
  const now=new Date();
  const dateParts=new Intl.DateTimeFormat('es-AR',{timeZone:'Asia/Jerusalem',day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now);
@@ -367,7 +441,7 @@ async function exportData(){
    writer=await handle.createWritable();
    await writer.write(file);
    await writer.close();
-   alert('Copia completa guardada.');
+   alert('JSON de progreso guardado.');
    return;
   }catch(error){
    if(writer)await writer.abort().catch(()=>{});
@@ -378,7 +452,7 @@ async function exportData(){
  // Offer this route only in standalone Chrome on Android.
  const browserAgent=navigator.userAgent;
  const standaloneChrome=/Android/.test(browserAgent)&&/Chrome\//.test(browserAgent)&&!/; wv\b|Version\/4\.0/.test(browserAgent);
- if(standaloneChrome){
+ if(standaloneChrome||!/Android/.test(browserAgent)){
   const url=URL.createObjectURL(file);
   const link=document.createElement('a');
   link.href=url;
@@ -458,7 +532,7 @@ async function restoreData(e){
 }
 function historyView(){pendingSync?.abort();stopCardAudio();view='history';const lookup=new Map(allCards().map(c=>[c.id,c]));app.innerHTML=header('Historial','Últimas 100 valoraciones',true)+`<section class="panel history">${db.history.slice(-100).reverse().map(h=>{let c=lookup.get(h.id);return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">${esc(c?.w[0]||'Tarjeta')} · ${esc(['','Again','Hard','Good','Easy'][h.rating])}<br>${esc(new Date(h.at).toLocaleString('es'))} → ${esc(new Date(h.due).toLocaleString('es'))}</div>`}).join('')||'Todavía no hay valoraciones.'}</section>`}
 document.addEventListener('keydown',e=>{if(studyBusy||view!=='study'||e.repeat||document.querySelector('dialog[open]')||e.target.matches('input,textarea,button,select'))return;if(e.code==='Space'&&!revealed){e.preventDefault();reveal()}else if(revealed&&['1','2','3','4'].includes(e.key))rate(Number(e.key))});
-setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.due<=Date.now()))next();},5000);app.textContent='Inicializando entorno experimental…';
+setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.due<=Date.now()))next();},5000);app.textContent='Abriendo tus barajas…';
 (async()=>{
  try{
 
@@ -507,7 +581,8 @@ setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.d
   syncMessage='Buscá nuevas lecciones cuando tengas conexión.';
   showSync();
   document.addEventListener('visibilitychange',checkDaily);
-  window.addEventListener('online',checkDaily);
+  window.addEventListener('online',()=>{lastCheck=0;checkDaily()});
+  window.addEventListener('offline',checkDaily);
   setInterval(checkDaily,5*MIN);
   checkDaily();
  }catch{syncMessage='No se pudo iniciar la sincronización.';showSync()}

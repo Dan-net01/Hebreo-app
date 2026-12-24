@@ -215,3 +215,43 @@ test('coordinator interruption preserves existing state and releases lock',async
  assert.equal(sync.busy,false);
  }finally{db.close()}
 });
+
+test('full coordinator installs signed release, blocks corrupt next release and retries safely',async()=>{
+ const {IDBFactory}=await import('fake-indexeddb');
+ const {generateKeyPairSync,sign,createHash}=await import('node:crypto');
+ const {initializeReleaseState}=await import('../js/release-storage.js');
+ const {createReleaseCoordinator}=await import('../js/release-coordinator.js');
+ const db=await openReleaseStorage(new IDBFactory());
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const trustedPublicKey=publicKey.export({type:'spki',format:'der'}).toString('base64');
+ const bytes=new Uint8Array([1,2,3]),sha256=createHash('sha256').update(bytes).digest('hex'),commit='c'.repeat(40);
+ const dates=['2026-12-25','2026-12-26'];
+ const envelopes=Object.fromEntries(dates.map((date,j)=>{
+ const words=Array.from('אבגדהוזחטיכלמנסעפצקר',(w,i)=>[w+'ָ'+(j?'ת':'א'),'fixture '+i,i<10?'Sustantivo':i<15?'Adjetivo':'Verbo','fixture','fixture','fixture']);
+ const assets=words.flatMap((w,i)=>['image','hebrew','spanish','example'].map(role=>({word:w[0],role,path:'content/'+date+'/'+i+'-'+role+(role==='image'?'.png':'.mp3'),bytes:3,sha256})));
+ assets.push({role:'daily',path:'content/'+date+'/daily.mp3',bytes:3,sha256});
+ const payload=JSON.stringify({schema:1,lessons:[{date,title:'Fixture',words}],assets});
+ return [date,{payload,signature:sign(null,Buffer.from('HebreoAlef/sync/v1\n'+payload),privateKey).toString('base64')}];
+ }));
+ let corrupt=true;
+ const fetchImpl=async url=>{
+ if(url.includes('/git/ref/'))return Response.json({object:{type:'commit',sha:commit}});
+ if(url.includes('/contents/releases?'))return Response.json(dates.map(date=>({type:'file',name:date+'.json',path:'releases/'+date+'.json'})));
+ if(!url.includes('/'+commit+'/'))throw Error('Unpinned URL');
+ if(url.includes('/releases/'))return Response.json(envelopes[url.slice(-15,-5)]);
+ return new Response(corrupt&&url.includes('/2026-12-26/')?new Uint8Array([9,9,9]):bytes);
+ };
+ try{
+ await initializeReleaseState(db,raw);
+ const sync=createReleaseCoordinator({db,trustedPublicKey,fetchImpl});
+ const first=await sync.synchronize();
+ assert.equal(first.status,'interrupted');assert.deepEqual(first.installed,[dates[0]]);
+ assert.equal(JSON.parse(await readActiveState(db)).lessons.length,2);
+ corrupt=false;
+ const second=await sync.synchronize();
+ assert.equal(second.status,'complete');assert.deepEqual(second.installed,[dates[1]]);
+ const final=JSON.parse(await readActiveState(db));
+ assert.equal(final.lessons.length,3);assert.deepEqual(final.cards,JSON.parse(raw).cards);assert.deepEqual(final.history,JSON.parse(raw).history);
+ assert.deepEqual((await sync.synchronize()).installed,[]);
+ }finally{db.close()}
+});

@@ -7,7 +7,8 @@ export async function openMigratedStudy({storage=globalThis.localStorage,indexed
  try{
   let authority=await inspectMigrationAuthority(db,{storage});
   if(authority.status==='migration-required'){
-   if(confirmMigration!==true)throw Error('Explicit migration confirmation required');
+   const approved=typeof confirmMigration==='function'?await confirmMigration():confirmMigration;
+   if(approved!==true)throw Error('Explicit migration confirmation required');
    await migrateLegacyState({storage,indexedDBImpl});
    authority=await inspectMigrationAuthority(db,{storage});
   }

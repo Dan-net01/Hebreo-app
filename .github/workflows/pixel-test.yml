@@ -1,0 +1,29 @@
+name: Android background smoke test
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pixel-test.yml', 'android/test.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 51633009355
+          github-token: ${{ github.token }}
+          name: Hebreo-Alef-Pixel
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: bash android/test.sh

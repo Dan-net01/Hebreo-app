@@ -1,0 +1,38 @@
+name: Dicta tokenizer and license audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dicta-tokenizer-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Inspect pinned assets
+        run: |
+          python3.12 - <<'PY'
+          import urllib.request, json, hashlib
+          model='dicta-il/dictabert-large-char-menaked'
+          rev='d311fbf7c403e50b040440e4859ac78064d025d0'
+          base='https://huggingface.co/'+model+'/resolve/'+rev+'/'
+          for name in ('special_tokens_map.json','tokenizer.json','vocab.txt','README.md'):
+              with urllib.request.urlopen(base+name,timeout=30) as r:
+                  data=r.read(10000001)
+              if not data or len(data)>10000000: raise ValueError('Invalid asset size')
+              print(json.dumps({'file':name,'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()}))
+              if name.endswith('.json'):
+                  obj=json.loads(data)
+                  if not isinstance(obj,dict): raise ValueError('Invalid JSON object')
+                  print(json.dumps({'keys':list(obj),'modelType':obj.get('model',{}).get('type')}))
+              elif name=='README.md':
+                  print(json.dumps({'readme':data.decode('utf-8')[:20000]}))
+              else:
+                  print(json.dumps({'vocabLines':len(data.decode('utf-8').splitlines())}))
+          with urllib.request.urlopen('https://huggingface.co/api/models/'+model+'/revision/'+rev,timeout=30) as r:
+              meta=json.load(r)
+          if meta.get('sha')!=rev: raise ValueError('Revision mismatch')
+          print(json.dumps({'revision':rev,'license':(meta.get('cardData') or {}).get('license'),'licenseTags':[t for t in meta.get('tags',[]) if t.startswith('license:')]}))
+          PY

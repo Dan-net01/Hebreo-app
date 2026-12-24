@@ -1,0 +1,38 @@
+name: Direct Kaikki dataset audit
+on:
+  push:
+    paths:
+      - '.github/workflows/kaikki-direct-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Stream actual dictionary and measure coverage
+        run: |
+          python3 <<'PY'
+          import urllib.request,json,unicodedata,hashlib
+          url='https://kaikki.org/dictionary/Hebrew/kaikki.org-dictionary-Hebrew.jsonl'
+          words=['מטבע','סכין','כף','מזלג','כוס','בית','ספר','גדול','קטן','לכתוב','לקרוא']
+          def norm(s):
+              return ''.join(c for c in unicodedata.normalize('NFD',s) if unicodedata.category(c)!='Mn')
+          hits={w:[] for w in words}
+          digest=hashlib.sha256()
+          size=0
+          with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'HebreoAlef research audit/1.0'}),timeout=30) as r:
+              for line in r:
+                  size+=len(line)
+                  if size>150000000 or len(line)>2000000: raise ValueError('Dataset limit exceeded')
+                  digest.update(line)
+                  d=json.loads(line)
+                  w=norm(d.get('word',''))
+                  if w not in hits or d.get('lang_code')!='he': continue
+                  hits[w].append({'pos':d.get('pos'),'gloss_count':sum(len(s.get('glosses',[])) for s in d.get('senses',[])),'spanish_candidates':[t.get('word') for t in d.get('translations',[]) if t.get('code')=='es'][:20]})
+          print('Dataset bytes:',size,'SHA256:',digest.hexdigest())
+          for w,entries in hits.items(): print(json.dumps({'word':w,'entries':entries},ensure_ascii=False))
+          print('Lemma coverage:',sum(bool(v) for v in hits.values()),'/',len(words))
+          print('Spanish coverage:',sum(any(e['spanish_candidates'] for e in v) for v in hits.values()),'/',len(words))
+          print('Production approved: false')
+          PY

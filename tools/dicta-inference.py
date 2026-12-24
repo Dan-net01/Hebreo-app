@@ -27,5 +27,5 @@ with torch.inference_mode():
 def strip(s):
     return "".join(c for c in unicodedata.normalize("NFD",s) if not unicodedata.category(c).startswith("M"))
 if len(predictions)!=len(inputs) or any(strip(p)!=strip(s) for p,s in zip(predictions,inputs.values())):
-    raise ValueError("Model altered original text")
+    raise ValueError("Model altered original text: " + repr([(k,s,p) for (k,s),p in zip(inputs.items(),predictions) if strip(p)!=strip(s)]) + "; output count=" + str(len(predictions)))
 print(json.dumps(dict(zip(inputs,predictions)),ensure_ascii=False))

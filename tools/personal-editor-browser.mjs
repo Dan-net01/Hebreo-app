@@ -69,7 +69,7 @@ try{
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
  await page.getByRole('button',{name:'Mostrar respuesta'}).click();
  await page.locator('.answer:not([hidden])').waitFor();
- await page.getByRole('button',{name:'Escuchar hebreo'}).click();
+ await page.getByRole('button',{name:'Escuchar palabra en hebreo'}).click();
  await page.waitForFunction(()=>!!document.getElementById('cardPronAudio')?.src);
  console.log('Chromium: imported WAV decodes and plays');
  page.once('dialog',d=>d.accept());

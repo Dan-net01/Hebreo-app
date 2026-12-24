@@ -51,9 +51,17 @@ public class Delivery extends JobService {
  static void sync(Context c,boolean background)throws Exception{
   synchronized(LOCK){
    File dir=c.getFilesDir();
-   String sha=new JSONObject(new String(get(REF,65536),UTF_8)).getJSONObject("object").getString("sha");
+   JSONObject signed=new JSONObject(new String(get(RAW+"main/mobile-catalog.json",2000000),UTF_8));
+   Signature proof=Signature.getInstance("Ed25519");
+   proof.initVerify(KeyFactory.getInstance("Ed25519").generatePublic(new java.security.spec.X509EncodedKeySpec(Base64.getDecoder().decode(PIN))));
+   String payloadText=signed.getString("payload");
+   proof.update(("HebreoAlef/mobile-catalog/v1\n"+payloadText).getBytes(UTF_8));
+   if(!proof.verify(Base64.getDecoder().decode(signed.getString("signature"))))throw new SecurityException();
+   JSONObject index=new JSONObject(payloadText);
+   String sha=index.getString("commit");
    if(!sha.matches("[a-f0-9]{40}"))throw new IOException();
-   JSONArray list=new JSONArray(new String(get(LIST+sha,2000000),UTF_8));
+   JSONArray list=index.getJSONArray("entries");
+   if(list.length()<c.getSharedPreferences("sync",0).getInt("count",0))throw new IOException();
    if(list.length()>=1000)throw new IOException();
    JSONObject paths=new JSONObject();JSONArray clean=new JSONArray();
    for(int i=0;i<list.length();i++){

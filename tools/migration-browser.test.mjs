@@ -221,7 +221,7 @@ test('coordinator interruption preserves existing state and releases lock',async
  const sync=createReleaseCoordinator({db,trustedPublicKey:'fixture',fetchImpl:async()=>{throw Error('offline')}});
  const pending=sync.synchronize();
  await assert.rejects(sync.synchronize(),/already in progress/);
- assert.deepEqual(await pending,{status:'interrupted',installed:[],repaired:[],error:'offline'});
+ assert.deepEqual(await pending,{status:'interrupted',installed:[],repaired:[],revised:[],error:'offline'});
  assert.equal(await readActiveState(db),raw);
  assert.equal(sync.busy,false);
  }finally{db.close()}
@@ -265,6 +265,9 @@ test('full coordinator installs signed release, blocks corrupt next release and 
  assert.equal(final.lessons.length,3);assert.deepEqual(final.cards,JSON.parse(raw).cards);assert.deepEqual(final.history,JSON.parse(raw).history);
  assert.deepEqual((await sync.synchronize()).installed,[]);
  const beforeRepair=await readActiveState(db);
+ const unchanged=await sync.synchronize({skipCommit:commit});
+ assert.equal(unchanged.unchanged,true);assert.equal(unchanged.available,2);
+ assert.equal(await readActiveState(db),beforeRepair);
  const path='content/'+dates[1]+'/0-image.png',missing='content/'+dates[1]+'/daily.mp3';
  await new Promise((resolve,reject)=>{
  const tx=db.transaction('media','readwrite'),store=tx.objectStore('media');

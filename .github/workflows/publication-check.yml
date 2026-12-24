@@ -43,6 +43,7 @@ jobs:
                 if(!ids.has(id))missing.push(task);
                 console.log(task,id,ids.has(id)?'listed':'unavailable');
               }
+              if(role==='PRODUCER')console.log('Image models:',[...ids].filter(id=>/^gpt-image-[a-z0-9.-]+$/.test(id)).join(',')||'none');
               console.log(role,'alternatives',['gpt-4.1','gpt-4.1-mini','gpt-5-mini','gpt-image-1','gpt-image-1-mini','gpt-image-1.5','gpt-4o-mini-tts','gpt-audio','gpt-audio-mini','gpt-4o-transcribe','whisper-1'].filter(id=>ids.has(id)).join(','));
             }catch{missing.push(role)}
           }

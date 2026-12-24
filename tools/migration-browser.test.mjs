@@ -266,3 +266,37 @@ test('full coordinator installs signed release, blocks corrupt next release and 
  assert.deepEqual((await sync.synchronize()).installed,[]);
  }finally{db.close()}
 });
+
+test('card media session rejects stale reads and revokes URLs',async()=>{
+ const {createCardMediaSession}=await import('../js/card-media-session.js');
+ let resolve;
+ const session=createCardMediaSession({read:()=>new Promise(r=>{resolve=r})});
+ session.select({date:'2026-12-25',word:'a'});
+ const stale=session.load('image');
+ session.select({date:'2026-12-25',word:'b'});
+ resolve(new Blob(['old']));
+ await assert.rejects(stale,/Card changed/);
+ const fresh=session.load('image');resolve(new Blob(['new']));
+ const url=await fresh;
+ assert.equal(await (await fetch(url)).text(),'new');
+ session.clear();
+ await assert.rejects(fetch(url));
+ session.close();
+ await assert.rejects(session.load('image'),/No active card/);
+});
+test('player stops previous audio and ignores delayed playback on navigation',async()=>{
+ const {createCardMediaPlayer}=await import('../js/card-media-player.js');
+ let resolve,plays=0,pauses=0;
+ const audio={src:'',pause(){pauses++},load(){},removeAttribute(){this.src=''},async play(){plays++}};
+ const image={src:'',removeAttribute(){this.src=''}};
+ const session={clear(){},select(){},close(){},load(){return new Promise(r=>{resolve=r})}};
+ const player=createCardMediaPlayer({audio,image,session});
+ player.select({date:'2026-12-25',word:'a'});
+ const old=player.play('hebrew');
+ player.select({date:'2026-12-25',word:'b'});
+ resolve('blob:old');
+ assert.equal(await old,false);assert.equal(plays,0);assert.equal(audio.src,'');
+ const next=player.play('spanish');resolve('blob:new');
+ assert.equal(await next,true);assert.equal(plays,1);assert.equal(audio.src,'blob:new');
+ player.close();assert.equal(audio.src,'');assert.ok(pauses>=4);
+});

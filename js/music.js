@@ -45,12 +45,27 @@ audio.addEventListener('error',()=>{errorMessage='No se pudo iniciar el piano; v
 window.addEventListener('pagehide',e=>{if(!e.persisted&&url){URL.revokeObjectURL(url);url=null}});
 // Optional original-track recovery, without replacing the bundled piano.
 if(!base64){
+ const pianoStore=()=>new Promise((resolve,reject)=>{
+  const req=indexedDB.open('hebreo-alef-piano-experimental-v1',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('tracks');
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Piano storage blocked'));
+ });
+ async function persistedTrack(value){
+  const db=await pianoStore();
+  try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('tracks',value?'readwrite':'readonly'),store=tx.objectStore('tracks');
+   const req=value?store.put(value,'original'):store.get('original');
+   tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error||Error('Piano storage aborted'));
+  });}finally{db.close()}
+ }
+ let selection=0;
  const picker=document.createElement('input');picker.type='file';picker.accept='audio/*';picker.hidden=true;
  const button=document.createElement('button');button.type='button';button.textContent='Recuperar piano original';
  const anchor=playButtons[0];if(anchor){anchor.insertAdjacentElement('afterend',button);button.insertAdjacentElement('afterend',picker);}
  button.addEventListener('click',()=>picker.click());
  picker.addEventListener('change',async()=>{
   const file=picker.files?.[0];if(!file)return;
+  selection++;
   button.disabled=true;
   let ctx;
   try{
@@ -58,10 +73,22 @@ if(!base64){
    ctx=new AudioContext();
    const validated=await loadLocalPiano({file,audioContext:ctx});
    audio.pause();if(url)URL.revokeObjectURL(url);url=null;
-   localTrack=validated.blob;errorMessage='Piano recuperado para esta sesión';
+   await persistedTrack({blob:validated.blob,sha256:validated.sha256});
+   localTrack=validated.blob;errorMessage='Piano recuperado y guardado';
   }catch(e){errorMessage='No se pudo validar el piano: '+e.message}
   finally{if(ctx)await ctx.close().catch(()=>{});button.disabled=false;picker.value='';update();}
  });
+ (async()=>{
+  try{
+   const saved=await persistedTrack();
+   if(!saved||selection)return;
+   if(!(saved.blob instanceof Blob))throw Error('Invalid saved piano');
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await saved.blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
+   if(hash!==saved.sha256)throw Error('Piano integrity mismatch');
+   if(selection)return;
+   localTrack=saved.blob;errorMessage='';update();
+  }catch(e){if(!selection){errorMessage='Piano guardado no disponible';update()}}
+ })();
 }
 update();
 })();

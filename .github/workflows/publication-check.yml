@@ -68,3 +68,24 @@ jobs:
           console.log('Missing prerequisites:',missing.join(', ')||'none');
           if(missing.length)process.exitCode=1;
           NODE
+      - name: Verify runtime wiring without publication or billable requests
+        env:
+          HEBREO_REVIEWER_PRIVATE_KEY: ${{ secrets.HEBREO_REVIEWER_PRIVATE_KEY }}
+          HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}
+        run: |
+          node <<'NODE'
+          const {signingContext,models}=require('./tools/publication-runtime');
+          const assert=require('node:assert/strict');
+          const {context}=signingContext();
+          assert.equal(Object.keys(models()).length,7);
+          assert.throws(()=>signingContext({...process.env,HEBREO_REVIEWER_PRIVATE_KEY:context.publicationPrivateKey}),/mismatch/);
+          require('./tools/live-backend');
+          console.log('Runtime modules loaded, pinned identities checked, wrong role rejected');
+          NODE
+      - name: Check public release discovery from the app
+        run: |
+          node --input-type=module <<'NODE'
+          import {discoverReleases} from './js/release-discovery.js';
+          const {commit,dates}=await discoverReleases();
+          console.log('Public catalog',commit,'release count',dates.length);
+          NODE

@@ -1,0 +1,39 @@
+name: Vocalized lexical contrast benchmark
+on:
+  push:
+    paths:
+      - '.github/workflows/vocalized-contrast-benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  contrast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - env:
+          OPENAI_API_KEY: ${{ secrets.HEBREO_REVIEWER_OPENAI_KEY }}
+        run: |
+          python3 <<'PY'
+          import json,os,urllib.request,random
+          cases=json.loads("[[\"סֵפֶר\",\"libro\",true],[\"סֵפֶר\",\"peluquero\",false],[\"סַפָּר\",\"peluquero\",true],[\"סַפָּר\",\"libro\",false],[\"סָפַר\",\"contó\",true],[\"סָפַר\",\"relató\",false],[\"סִפֵּר\",\"relató\",true],[\"סִפֵּר\",\"contó objetos\",false],[\"בֹּקֶר\",\"mañana\",true],[\"בֹּקֶר\",\"ganadero\",false],[\"בָּקָר\",\"ganado vacuno\",true],[\"בָּקָר\",\"mañana\",false],[\"חָלָב\",\"leche\",true],[\"חָלָב\",\"grasa animal\",false],[\"חֵלֶב\",\"grasa animal\",true],[\"חֵלֶב\",\"leche\",false],[\"מֶלַח\",\"sal\",true],[\"מֶלַח\",\"marinero\",false],[\"מַלָּח\",\"marinero\",true],[\"מַלָּח\",\"sal\",false],[\"שֶׁמֶן\",\"aceite\",true],[\"שֶׁמֶן\",\"gordo\",false],[\"שָׁמֵן\",\"gordo\",true],[\"שָׁמֵן\",\"aceite\",false],[\"אֹכֶל\",\"comida\",true],[\"אֹכֶל\",\"come\",false],[\"אוֹכֵל\",\"come\",true],[\"אוֹכֵל\",\"comida\",false],[\"שֵׁם\",\"nombre\",true],[\"שֵׁם\",\"allí\",false],[\"שָׁם\",\"allí\",true],[\"שָׁם\",\"nombre\",false],[\"עֶרֶב\",\"tarde\",true],[\"עֶרֶב\",\"garante\",false],[\"עָרֵב\",\"garante\",true],[\"עָרֵב\",\"tarde\",false],[\"גֶּשֶׁם\",\"lluvia\",true],[\"גֶּשֶׁם\",\"puente\",false],[\"גֶּשֶׁר\",\"puente\",true],[\"גֶּשֶׁר\",\"lluvia\",false]]")
+          random.Random(418).shuffle(cases)
+          ids=[str(i) for i in range(len(cases))]
+          schema={'type':'object','properties':{i:{'type':'boolean'} for i in ids},'required':ids,'additionalProperties':False}
+          prompt='Judge the Spanish gloss for the EXACT vocalized modern Hebrew form. Respect niqqud and grammatical form; do not substitute another vocalization. Return a boolean per ID. '+json.dumps([[i,h,s] for i,(h,s,y) in zip(ids,cases)],ensure_ascii=False)
+          payload={'model':'gpt-5.4','input':prompt,'max_output_tokens':700,'store':False,'text':{'format':{'type':'json_schema','name':'verdicts','strict':True,'schema':schema}}}
+          req=urllib.request.Request('https://api.openai.com/v1/responses',data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+os.environ['OPENAI_API_KEY'],'Content-Type':'application/json'})
+          with urllib.request.urlopen(req,timeout=60) as r: d=json.load(r)
+          print('Usage:',json.dumps(d.get('usage')))
+          assert d.get('status')=='completed'
+          pred=json.loads(''.join(c['text'] for o in d.get('output',[]) for c in o.get('content',[]) if c.get('type')=='output_text'))
+          assert isinstance(pred,dict) and set(pred)==set(ids) and all(type(x) is bool for x in pred.values())
+          fp=fn=0
+          for i,(h,s,y) in zip(ids,cases):
+              p=pred[i]
+              fp+=p and not y
+              fn+=y and not p
+              if p!=y: print('Mismatch:',i,h,s,'expected',y,'received',p)
+          print('Correct:',len(cases)-fp-fn,'/',len(cases),'false approvals:',fp,'false rejections:',fn)
+          print('Manual contrast labels; ambiguous glosses require human adjudication. Production approval false.')
+          assert fp==0 and fn==0
+          PY

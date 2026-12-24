@@ -23,7 +23,7 @@ for key in ("missing_keys", "unexpected_keys", "mismatched_keys", "error_msgs"):
 model.eval()
 torch.set_num_threads(2)
 inputs = json.load(sys.stdin)
-if not isinstance(inputs, dict) or len(inputs) != 6 or any(not isinstance(s,str) or len(s)>256 for s in inputs.values()):
+if not isinstance(inputs, dict) or not 1 <= len(inputs) <= 64 or any(not isinstance(s,str) or len(s)>256 for s in inputs.values()):
     raise ValueError("Invalid diagnostic inputs")
 encoded = tokenizer(list(inputs.values()), padding="longest", return_offsets_mapping=True, return_special_tokens_mask=True)
 for sentence, offsets, ids, special in zip(inputs.values(), encoded["offset_mapping"], encoded["input_ids"], encoded["special_tokens_mask"]):

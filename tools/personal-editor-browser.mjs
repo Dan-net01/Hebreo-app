@@ -62,6 +62,7 @@ try{
  catch(e){console.error('IMAGE EDITOR STATUS:',await page.locator('dialog[open] [role=status]').allTextContents());throw e}
  await page.getByRole('button',{name:'Confirmar y guardar'}).click();
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
+ await page.waitForFunction(()=>personalActive?.row?.media?.image?.size>0,null,{timeout:10000});
  console.log('Chromium: imported image saved');
  await menu('Reemplazar audio');
  await page.getByRole('button',{name:'Palabra hebrea'}).click();
@@ -69,6 +70,7 @@ try{
  await page.waitForFunction(()=>[...document.querySelectorAll('dialog button')].some(x=>x.textContent.includes('Confirmar y guardar')&&!x.disabled),{timeout:20000});
  await page.getByRole('button',{name:'Confirmar y guardar'}).click();
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
+ await page.waitForFunction(()=>personalActive?.row?.media?.hebrew?.size>0,null,{timeout:10000});
  await page.getByRole('button',{name:'Mostrar respuesta'}).click();
  await page.locator('.answer:not([hidden])').waitFor();
  await page.getByRole('button',{name:'Escuchar palabra en hebreo'}).click();
@@ -85,6 +87,7 @@ try{
  catch(e){console.error('RECORDER STATUS:',await page.locator('dialog[open] [role=status]').allTextContents());throw e}
  await page.getByRole('button',{name:'Confirmar y guardar'}).click();
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
+ await page.waitForFunction(()=>personalActive?.row?.media?.example?.size>0,null,{timeout:10000});
  console.log('Chromium: microphone recording decoded and saved');
  // Closing and reopening must preserve the personal word, image and recordings.
  await page.reload();
@@ -94,6 +97,7 @@ try{
  await page.getByRole('button',{name:'Mostrar respuesta'}).click();
  await page.locator('.answer:not([hidden])').waitFor();
  await page.waitForFunction(()=>!!document.querySelector('.answer img[src^="blob:"]'));
+ await page.waitForFunction(()=>personalActive?.row?.media?.example?.size>0,null,{timeout:10000});
  await page.getByRole('button',{name:'Escuchar ejemplo personal'}).click();
  await page.waitForFunction(()=>!!document.getElementById('cardPronAudio')?.src);
  console.log('Chromium: personal image, audio and word survive reload');

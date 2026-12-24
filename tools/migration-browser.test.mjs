@@ -221,7 +221,7 @@ test('coordinator interruption preserves existing state and releases lock',async
  const sync=createReleaseCoordinator({db,trustedPublicKey:'fixture',fetchImpl:async()=>{throw Error('offline')}});
  const pending=sync.synchronize();
  await assert.rejects(sync.synchronize(),/already in progress/);
- assert.deepEqual(await pending,{status:'interrupted',installed:[],error:'offline'});
+ assert.deepEqual(await pending,{status:'interrupted',installed:[],repaired:[],error:'offline'});
  assert.equal(await readActiveState(db),raw);
  assert.equal(sync.busy,false);
  }finally{db.close()}
@@ -264,6 +264,27 @@ test('full coordinator installs signed release, blocks corrupt next release and 
  const final=JSON.parse(await readActiveState(db));
  assert.equal(final.lessons.length,3);assert.deepEqual(final.cards,JSON.parse(raw).cards);assert.deepEqual(final.history,JSON.parse(raw).history);
  assert.deepEqual((await sync.synchronize()).installed,[]);
+ const beforeRepair=await readActiveState(db);
+ const path='content/'+dates[1]+'/0-image.png',missing='content/'+dates[1]+'/daily.mp3';
+ await new Promise((resolve,reject)=>{
+ const tx=db.transaction('media','readwrite'),store=tx.objectStore('media');
+ store.put(new Uint8Array([9,9,9]).buffer,path);store.delete(missing);
+ tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+ });
+ const inspect=()=>new Promise((resolve,reject)=>{
+ const tx=db.transaction('media','readonly'),store=tx.objectStore('media'),a=store.get(path),b=store.get(missing);
+ tx.oncomplete=()=>resolve([a.result,b.result]);tx.onabort=()=>reject(tx.error);
+ });
+ corrupt=true;
+ assert.equal((await sync.synchronize()).status,'interrupted');
+ assert.deepEqual(await inspect(),[new Uint8Array([9,9,9]).buffer,undefined]);
+ assert.equal(await readActiveState(db),beforeRepair);
+ corrupt=false;
+ const repaired=await sync.synchronize();
+ assert.equal(repaired.status,'complete');assert.deepEqual(repaired.repaired,[dates[1]]);
+ assert.deepEqual(await inspect(),[bytes.slice().buffer,bytes.slice().buffer]);
+ assert.equal(await readActiveState(db),beforeRepair);
+ assert.deepEqual((await sync.synchronize()).repaired,[]);
  }finally{db.close()}
 });
 

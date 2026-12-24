@@ -1,11 +1,11 @@
 
 (function(){
 'use strict';
-const base64=STUDY_MUSIC_BASE64;
+const base64=typeof STUDY_MUSIC_BASE64==='string'?STUDY_MUSIC_BASE64:null;
 const audio=document.getElementById('studyMusicAudio'), vocabulary=document.getElementById('dailyAudioEl'), wordAudio=document.getElementById('cardPronAudio');
 const playButtons=[...document.querySelectorAll('[data-music-play]')], muteButtons=[...document.querySelectorAll('[data-music-mute]')], sliders=[...document.querySelectorAll('[data-music-range]')], percentages=[...document.querySelectorAll('[data-music-percent]')], statuses=[...document.querySelectorAll('[data-music-status]')];
 const key='hebreo-alef-study-music-v1';
-let level=18, muted=false, url=null, errorMessage='';
+let level=18, muted=false, url=null, errorMessage=base64?'':'Piano original no disponible';
 try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&Number.isFinite(saved.level))level=Math.min(100,Math.max(0,Math.round(saved.level)));if(saved&&typeof saved.muted==='boolean')muted=saved.muted;}catch(e){}
 function savePrefs(){try{localStorage.setItem(key,JSON.stringify({level,muted}))}catch(e){}}
 function voicePlaying(){return [vocabulary,wordAudio].some(el=>el&&!el.paused&&!el.ended)}
@@ -23,13 +23,14 @@ function update(){
 }
 function source(){
  if(url)return;
+ if(!base64)throw Error('Original piano unavailable');
  const bin=atob(base64);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
  url=URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'}));audio.src=url;audio.loop=true;
 }
 async function toggle(){
  errorMessage='';
  if(!audio.paused){audio.pause();update();return}
- try{source();update();await audio.play();}catch(e){errorMessage='Tocá ▶ para volver a intentar';}
+ try{source();update();await audio.play();}catch(e){errorMessage=base64?'Tocá ▶ para volver a intentar':'Piano original no disponible';}
  update()
 }
 function changeVolume(e){level=Math.min(100,Math.max(0,Math.round(Number(e.currentTarget.value)||0)));muted=false;savePrefs();update()}

@@ -388,7 +388,7 @@ setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.d
  const isolated={open:(_name,version)=>indexedDB.open('hebreo-alef-study-sandbox-v1',version)};
  const original=localStorage.getItem('hebreo-alef-local-v1');
  const snapshot={getItem:key=>key==='hebreo-alef-local-v1'?original:null};
- const migrated=await openMigratedStudy({storage:snapshot,indexedDBImpl:isolated,initialState:JSON.stringify(initial()),confirmMigration:original===null||confirm('¿Copiar el progreso original al entorno experimental? No se modificará el original.')});
+ const migrated=await openMigratedStudy({storage:snapshot,indexedDBImpl:isolated,initialState:JSON.stringify(initial()),confirmMigration:()=>confirm('¿Copiar el progreso original al entorno experimental? No se modificará el original.')});
  const storage=migrated.db;db=migrated.state;releaseDatabase=storage;
  const {PUBLICATION_KEY}=await import('./publication-config.js');
  publicationKey=PUBLICATION_KEY;

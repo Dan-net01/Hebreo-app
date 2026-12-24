@@ -1,0 +1,32 @@
+name: Spanish lexical evidence audit
+on:
+  push:
+    paths:
+      - '.github/workflows/spanish-lexical-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Inspect PanLex candidate availability
+        run: |
+          python3 <<'PY'
+          import urllib.request, urllib.parse, json, hashlib, unicodedata
+          words=['מטבע','סכין','כף','מזלג','כוס','בית','ספר','גדול','קטן','לכתוב','לקרוא']
+          def norm(s): return ''.join(c for c in unicodedata.normalize('NFD',s) if unicodedata.category(c)!='Mn')
+          def req(url,data=None):
+              return urllib.request.urlopen(urllib.request.Request(url,data=data,headers={'User-Agent':'HebreoAlef research audit/1.0','Content-Type':'application/json'}),timeout=20)
+          for w in words:
+              try:
+                  with req('https://api.panlex.org/v2/expr',json.dumps({'txt':w,'uid':'heb-000','limit':20}).encode()) as r:
+                      d=json.loads(r.read(1000000))
+                  ids=[x['id'] for x in d.get('result',[]) if x.get('txt')==w and 'id' in x]
+                  if not ids: print(json.dumps({'word':w,'panlex':'no exact expression'},ensure_ascii=False));continue
+                  with req('https://api.panlex.org/v2/expr',json.dumps({'trans_expr':ids,'uid':'spa-000','limit':30}).encode()) as r:
+                      d=json.loads(r.read(1000000))
+                  print(json.dumps({'word':w,'panlex_candidates':d.get('result',[]),'verified':False},ensure_ascii=False)[:5000])
+              except Exception as e: print('PanLex unavailable:',w,type(e).__name__,str(e)[:120])
+          print('No candidate is accepted without sense and original source provenance. Production approved: false.')
+          PY

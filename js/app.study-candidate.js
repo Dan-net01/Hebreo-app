@@ -233,8 +233,17 @@ function playCardBlob(blob,lang,request){
  }catch(e){cardAudioStatus('No se pudo reproducir el audio. Volvé a intentar.')}
 }
 function pronunciationActions(){
- return `<div class="card-audio-actions"><button type="button" class="outline" onclick="speak('he')" aria-label="Escuchar palabra en hebreo">🔊 Escuchar hebreo</button><button type="button" class="outline" onclick="speak('es')" aria-label="Escuchar palabra en español">🔊 Escuchar español</button></div><p id="cardPronStatus" class="card-audio-status" role="status" aria-live="polite"></p>`
+ return `<div class="card-audio-actions"><button type="button" class="outline" onclick="speak('he')" aria-label="Escuchar palabra en hebreo">🔊 Escuchar hebreo</button><button type="button" class="outline" onclick="speak('es')" aria-label="Escuchar palabra en español">🔊 Escuchar español</button><button type="button" class="outline" onclick="speakPersonalExample()" aria-label="Escuchar ejemplo personal">🔊 Escuchar ejemplo</button></div><p id="cardPronStatus" class="card-audio-status" role="status" aria-live="polite"></p>`
 }
+function speakPersonalExample(){
+ if(!current||!revealed)return;
+ stopCardAudio();const req=cardAudioRequest;
+ if(personalActive?.card!==current){cardAudioStatus('Esperá la comprobación de la carta');return}
+ const row=personalActive.row;
+ if(row?.media?.example){playCardBlob(row.media.example,'he',req);return}
+ cardAudioStatus(row?.invalidated?.includes('example')?'Ejemplo modificado: audio anterior bloqueado.':'Todavía no hay una grabación individual del ejemplo. Usá ⋮ para grabarla.');
+}
+
 // Index standard daily MP3s for future lessons imported through the app.
 function pronunciationSignature(l){return JSON.stringify(l.words.map(w=>[w[0],w[1]]))}
 function findPronunciationGaps(samples,rate,count){

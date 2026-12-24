@@ -6,8 +6,32 @@ const UPDATE_TIME_KEY='hebreo-alef-last-update-v1';
 let playingDay=null, playingUrl=null, playingName=null, playingBlob=null, localAudioCache=new Map();
 function dailyAudioHint(date){const d=dailyAudioCatalog[date];return d?Math.floor(d.duration/60)+':'+String(d.duration%60).padStart(2,'0')+' · MP3 sin conexión':'Asociar un MP3 descargado'}
 function audioDB(){return new Promise((resolve,reject)=>{if(!window.indexedDB){reject(Error('Almacenamiento no disponible'));return}const req=indexedDB.open('hebreo-alef-audio-experimental-v1',1);req.onupgradeneeded=()=>req.result.createObjectStore('tracks');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
-async function loadLocalTrack(date){if(localAudioCache.has(date))return localAudioCache.get(date);try{const db=await audioDB();return await new Promise((resolve,reject)=>{const tx=db.transaction('tracks','readonly'),req=tx.objectStore('tracks').get(date);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.oncomplete=()=>db.close();tx.onabort=()=>db.close()})}catch(e){return undefined}}
-async function storeLocalTrack(date,file){if(signedLesson(date))throw Error('No se puede sustituir el audio verificado');localAudioCache.set(date,file);try{const db=await audioDB();await new Promise((resolve,reject)=>{const tx=db.transaction('tracks','readwrite');tx.objectStore('tracks').put(file,date);tx.oncomplete=()=>{db.close();resolve()};tx.onabort=()=>{db.close();reject(tx.error)}});return true}catch(e){return false}}
+async function readTrackFrom(database,date){
+ try{return await new Promise((resolve,reject)=>{
+ const tx=database.transaction('tracks','readonly'),req=tx.objectStore('tracks').get(date);
+ tx.oncomplete=()=>resolve(req.result);tx.onabort=()=>reject(tx.error);
+ })}finally{database.close()}
+}
+async function readOriginalTrack(date){
+ if(typeof indexedDB.databases!=='function')return undefined;
+ const names=await indexedDB.databases();
+ if(!names.some(x=>x.name==='hebreo-alef-audio-v1'))return undefined;
+ const original=await new Promise((resolve,reject)=>{
+ const req=indexedDB.open('hebreo-alef-audio-v1');
+ req.onupgradeneeded=()=>req.transaction.abort();
+ req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+ return readTrackFrom(original,date);
+}
+async function loadLocalTrack(date){
+ if(signedLesson(date))return undefined;
+ if(localAudioCache.has(date))return localAudioCache.get(date);
+ try{const file=await readTrackFrom(await audioDB(),date);if(file)return file;return await readOriginalTrack(date)}catch(e){return undefined}
+}
+async function storeLocalTrack(date,file){
+ if(signedLesson(date))throw Error('No se puede sustituir el audio verificado');
+ try{const database=await audioDB();await new Promise((resolve,reject)=>{const tx=database.transaction('tracks','readwrite');tx.objectStore('tracks').put(file,date);tx.oncomplete=()=>{database.close();resolve()};tx.onabort=()=>{database.close();reject(tx.error)}});localAudioCache.set(date,file);return true}catch(e){return false}
+}
 function releaseDailyAudio(){const el=document.getElementById('dailyAudioEl');el.pause();el.removeAttribute('src');el.load();if(playingUrl)URL.revokeObjectURL(playingUrl);playingUrl=null;playingName=null;playingBlob=null}
 function setDailyTrack(blob,name){releaseDailyAudio();playingBlob=blob;playingUrl=URL.createObjectURL(blob);playingName=name;const el=document.getElementById('dailyAudioEl');el.src=playingUrl;el.hidden=false;document.getElementById('downloadDaily').disabled=false;document.getElementById('audioStatus').textContent='Listo para escuchar. Usá Guardar MP3 para enviarlo a Files o a tu reproductor.'}
 // MP3s bundled in gzip containers, lossless and offline. Future raw base64 tracks remain supported.

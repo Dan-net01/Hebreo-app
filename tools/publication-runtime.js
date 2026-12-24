@@ -37,7 +37,7 @@ function createPublicationRuntime({env=process.env,allowPaid=false,requestLimit=
  const readiness=readRuntimeConfig({...env,...config.PRODUCER,...config.REVIEWER});
  if(!readiness.ready)throw Error([...readiness.missing,...readiness.issues].join(', '));
  const {withBudget}=require('./monthly-budget');
- const fetchImpl=withBudget({file:env.HEBREO_SHARED_BUDGET_DB,upperBound,send:globalThis.fetch});
+ const fetchImpl=env.GITHUB_ACTIONS==='true'?require('./remote-budget').ledger(env).guard(upperBound,globalThis.fetch):withBudget({file:env.HEBREO_SHARED_BUDGET_DB,upperBound,send:globalThis.fetch});
  const {configureLiveBackend}=require('./live-backend');
  const {loadHistoricalCatalog}=require('./historical-catalog');
  const loadHistory=()=>loadHistoricalCatalog(root);

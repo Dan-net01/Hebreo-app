@@ -1,0 +1,41 @@
+name: Persistent monthly budget
+on:
+  push:
+    branches: [main]
+    paths: ['tools/remote-budget*.js', '.github/workflows/ledger.yml']
+  schedule:
+    - cron: '8 0 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: alef-budget
+jobs:
+  persist:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test tools/remote-budget.test.js tools/monthly-budget.test.js
+      - run: node tools/remote-budget.js init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}
+          HEBREO_BUDGET_OPENING: ${{ secrets.HEBREO_BUDGET_OPENING }}
+  verify:
+    needs: persist
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node tools/remote-budget.js check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}

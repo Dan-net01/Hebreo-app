@@ -41,7 +41,7 @@ async function decodeDailyTrack(t){
  return new Blob([bytes],{type:'audio/mpeg'})
 }
 let dailyLoadGeneration=0;
-async function openDailyAudio(date){const generation=++dailyLoadGeneration;stopCardAudio();const lesson=db.lessons.find(l=>l.date===date);if(!lesson)return;releaseDailyAudio();playingDay=date;const dialog=document.getElementById('dailyAudioDialog'),el=document.getElementById('dailyAudioEl');document.getElementById('dailyAudioTitle').textContent=lesson.title;document.getElementById('dailyAudioDate').textContent=date+' · '+lesson.words.length+' palabras';document.getElementById('dailyAudioFile').value='';document.getElementById('audioStatus').textContent='Cargando audio…';document.getElementById('downloadDaily').disabled=true;el.hidden=true;if(!dialog.open)dialog.showModal();const t=dailyAudioCatalog[date];if(t){try{const blob=await decodeDailyTrack(t);if(generation!==dailyLoadGeneration||playingDay!==date||!dialog.open||playingUrl)return;setDailyTrack(blob,t.file)}catch(e){if(generation===dailyLoadGeneration&&playingDay===date&&dialog.open&&!playingUrl)document.getElementById('audioStatus').textContent='No se pudo preparar el audio. Intentá de nuevo o seleccioná el MP3 de esta lección.'}}else{const file=await loadLocalTrack(date);if(playingDay!==date||!dialog.open)return;if(file)setDailyTrack(file,file.name||('Hebreo_Alef_'+date+'.mp3'));else document.getElementById('audioStatus').textContent='Seleccioná el MP3 de esta lección que descargaste del chat.'}}
+async function openDailyAudio(date){const generation=++dailyLoadGeneration;stopCardAudio();const lesson=db.lessons.find(l=>l.date===date);if(!lesson)return;releaseDailyAudio();playingDay=date;const dialog=document.getElementById('dailyAudioDialog'),el=document.getElementById('dailyAudioEl');document.getElementById('dailyAudioTitle').textContent=lesson.title;document.getElementById('dailyAudioDate').textContent=date+' · '+lesson.words.length+' palabras';document.getElementById('dailyAudioFile').value='';document.getElementById('audioStatus').textContent='Cargando audio…';document.getElementById('downloadDaily').disabled=true;el.hidden=true;if(!dialog.open)dialog.showModal();if(signedLesson(date)){try{const blob=await verifiedMedia(date,null,'daily');if(generation===dailyLoadGeneration&&playingDay===date&&dialog.open)setDailyTrack(blob,'Hebreo_Alef_'+date+'.mp3')}catch(e){if(generation===dailyLoadGeneration)document.getElementById('audioStatus').textContent='Audio diario no disponible o no verificado.'}return}const t=dailyAudioCatalog[date];if(t){try{const blob=await decodeDailyTrack(t);if(generation!==dailyLoadGeneration||playingDay!==date||!dialog.open||playingUrl)return;setDailyTrack(blob,t.file)}catch(e){if(generation===dailyLoadGeneration&&playingDay===date&&dialog.open&&!playingUrl)document.getElementById('audioStatus').textContent='No se pudo preparar el audio. Intentá de nuevo o seleccioná el MP3 de esta lección.'}}else{const file=await loadLocalTrack(date);if(playingDay!==date||!dialog.open)return;if(file)setDailyTrack(file,file.name||('Hebreo_Alef_'+date+'.mp3'));else document.getElementById('audioStatus').textContent='Seleccioná el MP3 de esta lección que descargaste del chat.'}}
 async function importDailyAudio(e){const f=e.target.files[0],date=playingDay;if(!f||!date)return;if(!/\.mp3$/i.test(f.name)&&f.type!=='audio/mpeg'){document.getElementById('audioStatus').textContent='Elegí un archivo MP3.';return}if(f.size>50*1024*1024){document.getElementById('audioStatus').textContent='El archivo supera 50 MB.';return}resetImportedWordAudio(date);setDailyTrack(f,f.name);const saved=await storeLocalTrack(date,f);const lesson=db.lessons.find(l=>l.date===date);if(lesson&&!wordAudioCatalog[date])indexImportedWordAudio(lesson,f).catch(()=>{});if(playingDay===date)document.getElementById('audioStatus').textContent=saved?'MP3 asociado a esta lección en este navegador.':'MP3 cargado para esta sesión; este navegador no permitió guardar el audio.'}
 async function shareFileSafely(file,title){
  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return true}
@@ -58,7 +58,10 @@ function onDailyAudioClose(){dailyLoadGeneration++;releaseDailyAudio();playingDa
 function setDailyMediaSession(){if(!('mediaSession' in navigator))return;const l=db.lessons.find(x=>x.date===playingDay);if(l&&'MediaMetadata' in window){try{navigator.mediaSession.metadata=new MediaMetadata({title:l.title,artist:'Hebreo Alef',album:'Escucha diaria · '+l.date})}catch(e){}}}
 
 function sameLesson(a,b){return a.title.trim()===b.title.trim()&&a.words.length===b.words.length&&a.words.every((w,i)=>normalizeHebrew(w[0])===normalizeHebrew(b.words[i][0])&&w[1].trim()===b.words[i][1].trim())}
-let releaseCoordinator=null,releaseDatabase=null;
+let releaseCoordinator=null,releaseDatabase=null,publicationKey=null,verifiedImageUrl=null;
+const signedLesson=date=>Object.hasOwn(db.releaseManifests||{},date);
+async function verifiedMedia(date,word,role){const {readVerifiedCardMedia}=await import('./verified-card-media.js');return readVerifiedCardMedia({db:releaseDatabase,trustedPublicKey:publicationKey,date,word,role})}
+async function revealVerifiedImage(){const card=current,ticket=cardAudioRequest;try{const blob=await verifiedMedia(card.l.date,card.w[0],'image');if(ticket!==cardAudioRequest||current!==card||!revealed)return;const img=document.getElementById('verifiedCardImage');if(!img)return;verifiedImageUrl=URL.createObjectURL(blob);img.src=verifiedImageUrl;img.hidden=false}catch(e){const img=document.getElementById('verifiedCardImage');if(ticket===cardAudioRequest&&img)img.replaceWith(document.createTextNode('Imagen no disponible o no verificada.'))}}
 async function syncUpdates(){
  if(studyBusy)return;
  if(!releaseCoordinator){alert('Sincronización no habilitada: falta la clave pública de publicación verificada.');return}
@@ -119,7 +122,7 @@ function wait(ms){if(ms<MIN)return 'menos de 1 min';if(ms<60*MIN)return `${Math.
 function counters(cs){const t=Date.now();return {n:cs.filter(c=>c.mem.state==='new').length,l:cs.filter(c=>['learning','relearning'].includes(c.mem.state)&&c.mem.due<=t).length,r:cs.filter(c=>c.mem.state==='review'&&c.mem.due<=t).length,total:cs.length,seen:cs.filter(c=>c.mem.reps>0).length}}
 let view='home',scope=null,current=null,revealed=false,undo=null,session=0,notice='';
 function wordVisual(l,w){let norm=w[0].normalize('NFC').replace(/[֑-ֽֿ-ׇ]/g,'').trim();return visualCatalog[l.date]?.[norm]||null}
-function visualMarkup(l,w){if(!revealed)return '';let v=wordVisual(l,w);if(!v)return '';return `<figure class="visual-card"><img src="${esc(v.data)}" alt="${esc(w[1])}" decoding="async"><a class="visual-source" href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">Fuente de la imagen</a></figure>`}
+function visualMarkup(l,w){if(!revealed)return '';if(signedLesson(l.date))return '<img id="verifiedCardImage" hidden alt="'+esc(w[1])+'">';let v=wordVisual(l,w);if(!v)return '';return `<figure class="visual-card"><img src="${esc(v.data)}" alt="${esc(w[1])}" decoding="async"><a class="visual-source" href="${esc(v.source)}" target="_blank" rel="noopener noreferrer">Fuente de la imagen</a></figure>`}
 function pronunciationMarkup(l,w){let v=wordVisual(l,w);return v?`<p class="pronunciation">Pronunciación: ${esc(v.pron)}</p>`:''}
 const app=document.getElementById('app');
 function header(title,sub,back=false){return `<header><div><div class="brand">HEBREO ALEF / מִלִּים</div><h1>${esc(title)}</h1><small>${esc(sub)}</small></div>${back?'<button class="outline" onclick="home()">← Barajas</button>':'<button class="outline" onclick="manage()">＋ Lección</button>'}</header>`}
@@ -130,7 +133,7 @@ function pool(){return allCards().filter(c=>scope==='all'||scope===`${c.l.date}|
 function start(s){view='study';scope=s;session=0;undo=null;next()}
 function next(){let p=pool(),t=Date.now();let ready=p.filter(c=>c.mem.due<=t&&c.mem.state!=='new').sort((a,b)=>a.mem.due-b.mem.due);let freshCards=p.filter(c=>c.mem.state==='new');current=ready[0]||freshCards[0]||null;revealed=false;renderStudy()}
 function renderStudy(){if(view!=='study')return;stopCardAudio();let p=pool(),c=counters(p),title=scope==='all'?'Repaso acumulativo':`${p[0]?.l.date||''} · ${scope.endsWith('|he')?'HE → ES':'ES → HE'}`;app.innerHTML=header(title,`${session} valoraciones en esta sesión`,true)+stats(c);if(!current){let upcoming=p.filter(c=>c.mem.state!=='new'&&c.mem.due>Date.now()).sort((a,b)=>a.mem.due-b.mem.due)[0];app.innerHTML+=`<section class="panel study"><div class="brand">Sesión al día</div><h2 style="font-size:28px;margin:12px 0">¡Buen trabajo!</h2><p class="muted">${upcoming?'Próxima tarjeta en '+wait(upcoming.mem.due-Date.now())+'.':'No hay tarjetas pendientes.'}</p><div class="actions"><button onclick="next()">Comprobar ahora</button><button onclick="home()">Volver a barajas</button></div></section>${undo?'<button class="wide outline" onclick="undoLast()">↶ Deshacer última valoración</button>':''}`;return}let w=current.w,he=current.dir==='he';app.innerHTML+=`${(revealed||undo)?`<div class="row">${revealed?`<span class="tag">${esc(w[2]||'Vocabulario')} · ${esc(current.l.title)}</span>`:'<span></span>'}${undo?'<button class="outline" onclick="undoLast()">↶ Deshacer</button>':''}</div>`:''}<section class="study"><div class="word ${he?'he':''}" dir="${he?'rtl':'auto'}">${esc(w[he?0:1])}</div>${revealed?`<div class="answer"><div class="word ${he?'':'he'}" dir="${he?'auto':'rtl'}">${esc(w[he?1:0])}</div>${visualMarkup(current.l,w)}${pronunciationMarkup(current.l,w)}${pronunciationActions()}<div class="details" dir="auto">${esc(w[3])}</div>${w[4]?`<div class="example"><div class="he" dir="rtl">${esc(w[4])}</div><div>${esc(w[5])}</div></div>`:''}</div>`:''}</section><div class="bottom">${revealed?`<div class="ratings">${plans(current.mem).map((x,i)=>`<button class="${['again','hard','good','easy'][i]}" onclick="rate(${i+1})"><span>${interval(x.delay)}</span><strong>${['Again','Hard','Good','Easy'][i]}</strong>${['Otra vez','Difícil','Bien','Fácil'][i]}</button>`).join('')}</div><small style="text-align:center">Valorá lo que realmente recordaste.</small>`:'<button class="primary wide" onclick="reveal()">Mostrar respuesta</button>'}</div>`}
-function reveal(){if(current&&!revealed){revealed=true;renderStudy()}}
+function reveal(){if(current&&!revealed){revealed=true;renderStudy();if(signedLesson(current.l.date))revealVerifiedImage()}}
 let studyController=null,studyBusy=false;
 async function commitStudyLocally(candidate){
  if(!studyController)throw Error('Controlador de prueba no disponible');
@@ -173,6 +176,7 @@ function cardAudioRecord(lesson,w){
 function cardAudioStatus(msg){const el=document.getElementById('cardPronStatus');if(el)el.textContent=msg||''}
 function stopCardAudio(){
  cardAudioRequest++;
+ if(verifiedImageUrl){URL.revokeObjectURL(verifiedImageUrl);verifiedImageUrl=null}
  const el=document.getElementById('cardPronAudio');
  if(el&&typeof el.pause==='function'){el.pause();el.removeAttribute('src');el.load()}
  if(cardAudioUrl){URL.revokeObjectURL(cardAudioUrl);cardAudioUrl=null}
@@ -189,7 +193,7 @@ function playCardBlob(blob,lang,request){
  }catch(e){cardAudioStatus('No se pudo reproducir el audio. Volvé a intentar.')}
 }
 function pronunciationActions(){
- return `<div class="card-audio-actions"><button type="button" class="outline" onclick="speak('he')" aria-label="Escuchar palabra en hebreo">🔊 Escuchar hebreo</button><button type="button" class="outline" onclick="speak('es')" aria-label="Escuchar palabra en español">🔊 Escuchar español</button></div><p id="cardPronStatus" class="card-audio-status" role="status" aria-live="polite"></p>`
+ return `<div class="card-audio-actions"><button type="button" class="outline" onclick="speak('he')" aria-label="Escuchar palabra en hebreo">🔊 Escuchar hebreo</button><button type="button" class="outline" onclick="speak('es')" aria-label="Escuchar palabra en español">🔊 Escuchar español</button>${current&&signedLesson(current.l.date)?`<button type="button" class="outline" onclick="speak('example')">🔊 Escuchar ejemplo</button>`:''}</div><p id="cardPronStatus" class="card-audio-status" role="status" aria-live="polite"></p>`
 }
 // Index standard daily MP3s for future lessons imported through the app.
 function pronunciationSignature(l){return JSON.stringify(l.words.map(w=>[w[0],w[1]]))}
@@ -247,7 +251,8 @@ function resetImportedWordAudio(date){importedWordAudio.delete(date);importedWor
 function cardAudioBlob(b64){return new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type:'audio/mpeg'})}
 function speak(lang='he'){
  if(!current||!revealed)return;
- lang=lang==='es'?'es':'he';stopCardAudio();const request=cardAudioRequest,lesson=current.l,w=current.w;
+ lang=['es','example'].includes(lang)?lang:'he';stopCardAudio();const request=cardAudioRequest,lesson=current.l,w=current.w;
+ if(signedLesson(lesson.date)){revealVerifiedImage();verifiedMedia(lesson.date,w[0],lang==='he'?'hebrew':lang==='es'?'spanish':'example').then(blob=>playCardBlob(blob,lang,request)).catch(()=>{if(request===cardAudioRequest)cardAudioStatus('Audio no disponible o no verificado.')});return}
  const record=cardAudioRecord(lesson,w),field=lang==='es'?'s':'h';
  if(record){playCardBlob(cardAudioBlob(record[field]),lang,request);return}
  const cached=importedWordAudio.get(lesson.date);
@@ -372,6 +377,7 @@ setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.d
  const migrated=await openMigratedStudy({storage:snapshot,indexedDBImpl:isolated,initialState:JSON.stringify(initial()),confirmMigration:original===null||confirm('¿Copiar el progreso original al entorno experimental? No se modificará el original.')});
  const storage=migrated.db;db=migrated.state;releaseDatabase=storage;
  const {PUBLICATION_KEY}=await import('./publication-config.js');
+ publicationKey=PUBLICATION_KEY;
  if(PUBLICATION_KEY){const {createReleaseCoordinator}=await import('./release-coordinator.js');releaseCoordinator=createReleaseCoordinator({db:storage,trustedPublicKey:PUBLICATION_KEY})}
  studyController=createStudySession(storage);home();
  }catch(e){app.textContent='Entorno experimental no disponible: '+e.message}

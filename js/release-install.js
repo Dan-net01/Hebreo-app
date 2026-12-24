@@ -1,6 +1,6 @@
 import {stageSignedRelease} from './signed-release.js';
 import {readActiveState} from './verified-state.js';
-import {commitVerifiedRelease} from './release-storage.js';
+import {commitVerifiedRelease,repairVerifiedMedia} from './release-storage.js';
 const normalize=s=>s.normalize('NFC').replace(/[\u0591-\u05bd\u05bf-\u05c7]/gu,'').trim();
 export async function installVerifiedRelease({db,envelope,trustedPublicKey,fetchAsset}){
  const expectedState=await readActiveState(db),state=JSON.parse(expectedState);
@@ -8,7 +8,7 @@ export async function installVerifiedRelease({db,envelope,trustedPublicKey,fetch
  const {payload,media}=await stageSignedRelease({envelope,trustedPublicKey,fetchAsset});
  const lesson=payload.lessons[0];
  const existing=state.lessons.find(l=>l.date===lesson.date);
- if(existing){if(JSON.stringify(existing)!==JSON.stringify(lesson))throw Error('Existing lesson conflict');return {added:0};}
+ if(existing){if(JSON.stringify(existing)!==JSON.stringify(lesson))throw Error('Existing lesson conflict');if(JSON.stringify(state.releaseManifests?.[lesson.date])!==JSON.stringify(envelope))throw Error('Existing signed manifest conflict');await repairVerifiedMedia({db,expectedState,media});return {added:0,repaired:media.length};}
  const known=new Set(state.lessons.flatMap(l=>l.words.map(w=>normalize(w[0]))));
  const counts={Sustantivo:0,Adjetivo:0,Verbo:0};
  const roles=new Set(['daily']);

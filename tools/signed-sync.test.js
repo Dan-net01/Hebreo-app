@@ -1,0 +1,15 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {generateKeyPairSync,sign}=require('node:crypto');
+const {verifySignedSync,prepareSignedSync}=require('./signed-sync');
+const a=generateKeyPairSync('ed25519'),b=generateKeyPairSync('ed25519');
+const pub=a.publicKey.export({type:'spki',format:'pem'});
+const make=(payload='{"schema":1,"lessons":[]}',key=a.privateKey,domain='HebreoAlef/sync/v1\n')=>({payload,signature:sign(null,Buffer.from(domain+payload),key).toString('base64')});
+test('trusted signature accepted',()=>assert.deepEqual(verifySignedSync(make(),pub),{schema:1,lessons:[]}));
+test('modified payload rejected',()=>assert.throws(()=>verifySignedSync({...make(),payload:'{"schema":2}'},pub)));
+test('wrong signer rejected',()=>assert.throws(()=>verifySignedSync(make(undefined,b.privateKey),pub)));
+test('wrong domain rejected',()=>assert.throws(()=>verifySignedSync(make(undefined,a.privateKey,'other'),pub)));
+test('missing signature rejected',()=>assert.throws(()=>verifySignedSync({payload:'{}'},pub)));
+test('malformed signature rejected',()=>assert.throws(()=>verifySignedSync({...make(),signature:'abc'},pub)));
+test('signed invalid JSON rejected',()=>assert.throws(()=>verifySignedSync(make('{'),pub)));
+test('signed invalid schema rejected',()=>assert.throws(()=>prepareSignedSync({version:1,lessons:[],cards:{},history:[]},make('{"schema":2}'),pub)));
+test('signed empty update preserves state',()=>{const db={version:1,lessons:[],cards:{id:{reps:5}},history:[]};assert.deepEqual(prepareSignedSync(db,make(),pub),{next:db,added:0})});

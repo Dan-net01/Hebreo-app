@@ -26,6 +26,7 @@ try{
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const url='http://127.0.0.1:8765/integrada.html';
+ await page.route('**/publication-config.js',r=>r.fulfill({contentType:'text/javascript',body:'export const PUBLICATION_KEY=null'}));
  await page.goto(url);
  await page.waitForSelector('#syncUpdatesButton:disabled');
  assert.match(await page.innerText('#syncUpdatesStatus'),/clave pública/);

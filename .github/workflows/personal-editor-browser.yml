@@ -28,7 +28,7 @@ jobs:
             printf 'const visualCatalog={},dailyAudioCatalog={},wordAudioCatalog={};\n' > js/media.js
           fi
           sed -i 's@<script src="js/music-data.js"></script>@@;s@<script src="js/music.js"></script>@@' personal-editor-test.html
-          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.51.1
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
           npx --no-install playwright install --with-deps chromium
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/hebreo-editor-http.log 2>&1 &
           trap 'kill $!' EXIT

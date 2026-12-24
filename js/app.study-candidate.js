@@ -492,6 +492,14 @@ setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.d
  try{
   const {PUBLICATION_KEY}=await import('./publication-config.js');
   if(!PUBLICATION_KEY)return;
+  try{
+   await crypto.subtle.importKey('spki',Uint8Array.from(atob(PUBLICATION_KEY),c=>c.charCodeAt(0)),{name:'Ed25519'},false,['verify']);
+  }catch(e){
+   syncMessage=!window.isSecureContext||!globalThis.crypto?.subtle||e.name==='NotSupportedError'
+    ?'Este visor no permite verificar firmas Ed25519. Usá Chrome actualizado en localhost.'
+    :'La clave pública configurada no es válida. No se descargarán lecciones.';
+   showSync();return;
+  }
   publicationKey=PUBLICATION_KEY;
   const {createReleaseCoordinator}=await import('./release-coordinator.js');
   releaseCoordinator=createReleaseCoordinator({db:storage,trustedPublicKey:publicationKey,

@@ -74,6 +74,13 @@ try{
  await page.locator('button[onclick="start(\'all\')"]').waitFor();
  assert.deepEqual(await state(),saved);
  assert.deepEqual(errors,[]);
+ // Download the actual committed backup and compare its contents.
+ const downloadEvent=page.waitForEvent('download');
+ await page.evaluate(()=>{exportData()});
+ const downloaded=await downloadEvent;
+ assert.match(downloaded.suggestedFilename(),/^Copia de seguridad Hebreo Alef \\d{2}-\\d{2}-\\d{4}\.json$/);
+ const {readFile}=await import('node:fs/promises');
+ assert.deepEqual(JSON.parse(await readFile(await downloaded.path(),'utf8')),saved);
  // Exercise the actual backup UI with a committed state.
  await page.evaluate(()=>manage());
  const input=page.locator('input[type="file"]');
@@ -84,7 +91,7 @@ try{
  await page.locator('button[onclick="start(\'all\')"]').waitFor();
  assert.deepEqual(await state(),{...saved,cards:before.cards,history:before.history});
  await page.evaluate(()=>manage());
- const bad={...restored,cards:{...restored.cards,unknown:{reps:1}}};
+ const bad={...restored,cards:{...restored.cards,unknown:structuredClone(Object.values(saved.cards)[0])}};
  const rejection=page.waitForEvent('dialog');
  const badUpload=page.locator('input[type="file"]').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
  const warning=await rejection;assert.match(warning.message(),/Restauración rechazada/);await warning.accept();await badUpload;

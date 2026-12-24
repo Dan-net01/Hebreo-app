@@ -1,0 +1,56 @@
+name: Dicta linguistic diagnostic
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dicta-benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download hash-pinned wheels
+        run: |
+          python3.12 -m venv /tmp/dicta-env
+          /tmp/dicta-env/bin/python -m pip download --require-hashes --no-deps --only-binary=:all: -r tools/dicta-requirements.lock -d /tmp/dicta-wheels
+      - name: Download and verify model
+        run: |
+          python3.12 - <<'PY'
+          import json, hashlib, urllib.request, pathlib
+          m=json.loads(pathlib.Path('tools/dicta-audit-manifest.json').read_text())
+          root=pathlib.Path('/tmp/dicta-model')
+          root.mkdir()
+          files=dict(m['files'])
+          files['model.safetensors']='c2927643c61f408c7d5ff1652b605b322ed896fa07ded344bd508a02b76bf50e'
+          for name,digest in files.items():
+              if pathlib.Path(name).name!=name: raise ValueError('Unsafe name')
+              limit=1222010788 if name=='model.safetensors' else 10000000
+              h=hashlib.sha256()
+              count=0
+              url='https://huggingface.co/'+m['model']+'/resolve/'+m['revision']+'/'+name
+              with urllib.request.urlopen(url,timeout=60) as src,(root/name).open('xb') as dst:
+                  while chunk:=src.read(1048576):
+                      count+=len(chunk)
+                      if count>limit: raise ValueError('Oversize asset')
+                      h.update(chunk)
+                      dst.write(chunk)
+              if h.hexdigest()!=digest or (name=='model.safetensors' and count!=limit): raise ValueError('Integrity mismatch: '+name)
+          PY
+          python3.12 tools/dicta-verify-files.py /tmp/dicta-model tools/dicta-audit-manifest.json
+          python3.12 tools/dicta-benchmark.py --inputs > /tmp/dicta-inputs.json
+          cp tools/dicta-inference.py /tmp/dicta-inference.py
+          chmod -R a-w /tmp/dicta-model
+      - name: Offline diagnostic
+        run: |
+          sudo unshare --net -- runuser -u "$(id -un)" -- env -i PATH=/usr/bin:/bin HOME=/tmp HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 /bin/bash -eu -c '
+            cd /tmp
+            /tmp/dicta-env/bin/python -m pip install --no-index --no-deps /tmp/dicta-wheels/*.whl
+            /tmp/dicta-env/bin/python -m pip check
+            /tmp/dicta-env/bin/python /tmp/dicta-inference.py /tmp/dicta-model < /tmp/dicta-inputs.json > /tmp/dicta-predictions.json
+          '
+          python3.12 tools/dicta-benchmark.py /tmp/dicta-predictions.json

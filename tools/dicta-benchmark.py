@@ -20,6 +20,12 @@ PAIRS = [
     ("water", "אֲנִי שׁוֹתֶה מַיִם", "אֲנִי שׁוֹתֶה מֵיִם"),
     ("child", "הַיֶּלֶד קוֹרֵא", "הַיָּלֶד קוֹרֵא"),
     ("window", "הַחַלּוֹן סָגוּר", "הַחֶלּוֹן סָגוּר"),
+    ("mother", "אִמָּא אוֹכֶלֶת", "אִמָּא אוֹכָלֶת"),
+    ("father", "אַבָּא עוֹבֵד", "אַבָּא עוֹבָד"),
+    ("girl", "הַיַלְדָּה כּוֹתֶבֶת", "הַיַלְדָּה כּוֹתָבֶת"),
+    ("bread", "אֲנִי אוֹכֵל לֶחֶם", "אֲנִי אוֹכֵל לָחֶם"),
+    ("dog", "הַכֶּלֶב קָטָן", "הַכָּלֶב קָטָן"),
+    ("night", "לַיְלָה טוֹב", "לַיְלֶה טוֹב"),
 ]
 def evaluate(predictions):
     if set(predictions) != {p[0] for p in PAIRS}:
@@ -34,8 +40,8 @@ def evaluate(predictions):
             correct += approved == expected
             false_approvals += approved and not expected
             print(json.dumps(dict(id=key, candidate=candidate, prediction=prediction, expected=expected, approved=approved), ensure_ascii=False))
-    print(json.dumps(dict(total=12, correct=correct, falseApprovals=false_approvals)))
-    return correct == 12 and false_approvals == 0
+    print(json.dumps(dict(total=2*len(PAIRS), correct=correct, falseApprovals=false_approvals)))
+    return correct == 2*len(PAIRS) and false_approvals == 0
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--inputs"]:

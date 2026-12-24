@@ -97,17 +97,24 @@ try{
  const tag=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
  tag(0,'RIFF');v.setUint32(4,buffer.byteLength-8,true);tag(8,'WAVE');tag(12,'fmt ');
  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,buffer.byteLength-44,true);
- const session=createCardMediaSession({read:async()=>new Blob([buffer],{type:'audio/wav'})});
- const player=createCardMediaPlayer({audio,image,session});
+ const {createBackgroundMusic}=await import('/js/background-music.js');
+ const background=document.createElement('audio');background.muted=true;document.body.append(background);
+ const music=createBackgroundMusic({audio:background});
+ for(let i=0;i<16000;i++)v.setInt16(44+i*2,Math.round(3000*Math.sin(2*Math.PI*440*i/8000)),true);
+ const fixture=new Blob([buffer],{type:'audio/wav'});
+ await music.play(fixture);
+ const session=createCardMediaSession({read:async()=>fixture});
+ const player=createCardMediaPlayer({audio,image,session,music});
  try{
  player.select({date:'2026-12-25',word:'a'});
  const started=await player.play('hebrew');
  const playing=!audio.paused&&audio.readyState>=2;
+ const simultaneous=!background.paused&&background.volume===.05;
  player.select({date:'2026-12-25',word:'b'});
- return {started,playing,stopped:audio.paused&&!audio.hasAttribute('src')};
- }finally{player.close();audio.remove();image.remove()}
+ return {started,playing,simultaneous,restored:background.volume===.2&&!background.paused,stopped:audio.paused&&!audio.hasAttribute('src')};
+ }finally{player.close();music.close();background.remove();audio.remove();image.remove()}
  });
- assert.deepEqual(playback,{started:true,playing:true,stopped:true});
+ assert.deepEqual(playback,{started:true,playing:true,simultaneous:true,restored:true,stopped:true});
  assert.deepEqual(errors,[]);
  console.log('Chromium: real audio decoding and navigation stop passed');
  console.log('Chromium: rating, undo, reload persistence passed');

@@ -4,6 +4,9 @@ on:
     paths:
       - '.github/workflows/study-browser.yml'
       - 'tools/study-browser-smoke.mjs'
+      - 'tools/piano-browser.mjs'
+      - 'js/music.js'
+      - 'js/local-piano.js'
       - 'js/app.study-candidate.js'
       - 'js/app.migration-candidate.js'
       - 'js/migration-*.js'
@@ -32,9 +35,11 @@ jobs:
           fi
           # Music is outside this FSRS-only test; omit its scripts from the fixture page.
           sed -i 's@<script src="js/music-data.js"></script>@@;s@<script src="js/music.js"></script>@@' study-test.html
+          printf '%s' '<audio id="studyMusicAudio"></audio><audio id="dailyAudioEl"></audio><audio id="cardPronAudio"></audio><button data-music-play></button><input type="range" data-music-range><span data-music-status></span><script src="js/music.js"></script>' > piano-test.html
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.51.1
           npx --no-install playwright install --with-deps chromium
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/study-http.log 2>&1 &
           trap 'kill $!' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/study-test.html >/dev/null && break; sleep 1; done
           node tools/study-browser-smoke.mjs
+          node tools/piano-browser.mjs

@@ -1,0 +1,32 @@
+name: Advanced linguistic regression
+on:
+  push:
+    paths:
+      - '.github/workflows/advanced-linguistic-regression.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Test advanced reviewer on known correct and incorrect translations
+        env:
+          KEY: ${{ secrets.HEBREO_REVIEWER_OPENAI_KEY }}
+        run: |
+          node <<'NODE'
+          (async()=>{
+            const cases=[['מַטְבֵּעַ','cuchillo',false],['מַטְבֵּעַ','moneda',true],['סַכִּין','cuchillo',true],['סַכִּין','moneda',false],['כַּף','cuchara',true],['מַזְלֵג','vaso',false],['כּוֹס','vaso',true],['מַזְלֵג','tenedor',true]];
+            const input='Evaluate each numbered Hebrew-Spanish pair independently for exact dictionary meaning. Return only a JSON array of booleans in order. True only if correct. '+JSON.stringify(cases.map(([he,es])=>[he,es]));
+            const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+process.env.KEY,'Content-Type':'application/json'},body:JSON.stringify({model:'gpt-5.4',input,max_output_tokens:600,store:false}),redirect:'error',signal:AbortSignal.timeout(120000)});
+            if(!r.ok)throw Error('API HTTP '+r.status);
+            const j=await r.json();console.log('Usage: '+JSON.stringify(j.usage));
+            const t=j.output?.flatMap(x=>x.content||[]).filter(x=>x.type==='output_text').map(x=>x.text).join('');
+            const v=JSON.parse(t);
+            if(!Array.isArray(v)||v.length!==cases.length||v.some(x=>typeof x!=='boolean'))throw Error('Invalid verdict');
+            let correct=0;
+            cases.forEach(([he,es,expected],i)=>{if(v[i]===expected)correct++;console.log(JSON.stringify({he,es,expected,actual:v[i]}))});
+            console.log('Correct: '+correct+'/'+cases.length);
+            if(correct!==cases.length)process.exitCode=1;
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE

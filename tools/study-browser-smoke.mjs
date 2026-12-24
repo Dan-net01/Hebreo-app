@@ -22,6 +22,16 @@ try{
  await page.locator('button[onclick="undoLast()"]').click();
  await page.waitForFunction(()=>!document.getElementById('app').inert);
  assert.deepEqual(await state(),before);
+ for(const grade of [1,2]){
+ await page.locator('button[onclick="rate('+grade+')"]').click();
+ await page.waitForFunction(()=>!document.getElementById('app').inert);
+ const rated=await state();
+ assert.equal(rated.history.length,before.history.length+1);
+ assert.equal(rated.history.at(-1).rating,grade);
+ await page.locator('button[onclick="undoLast()"]').click();
+ await page.waitForFunction(()=>!document.getElementById('app').inert);
+ assert.deepEqual(await state(),before);
+ }
  await page.locator('button[onclick="rate(4)"]').click();
  await page.waitForFunction(()=>!document.getElementById('app').inert);
  const saved=await state();

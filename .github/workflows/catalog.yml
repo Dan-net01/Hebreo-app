@@ -1,0 +1,23 @@
+name: Signed Android catalog
+on:
+  push:
+    branches: [main]
+    paths: ['releases/**','tools/mobile-catalog.js','.github/workflows/catalog.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '36 7,8,10,14,18 * * *'
+permissions:
+  contents: write
+concurrency: alef-catalog
+jobs:
+  catalog:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node tools/mobile-catalog.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}

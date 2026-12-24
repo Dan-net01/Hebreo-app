@@ -1,0 +1,13 @@
+{
+  "PRODUCER": {
+    "HEBREO_IMAGE_MODEL": "gpt-image-1-mini",
+    "HEBREO_SPEECH_MODEL": "gpt-4o-mini-tts"
+  },
+  "REVIEWER": {
+    "HEBREO_PRIMARY_MODEL": "gpt-4.1",
+    "HEBREO_SECONDARY_MODEL": "gpt-4.1-mini",
+    "HEBREO_VISION_MODEL": "gpt-4.1",
+    "HEBREO_TRANSCRIPTION_MODEL": "gpt-4o-transcribe",
+    "HEBREO_ACOUSTIC_MODEL": "gpt-audio-mini"
+  }
+}

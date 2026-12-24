@@ -1,0 +1,65 @@
+name: Publication readiness
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publication-check.yml'
+      - 'js/publication-config.js'
+      - 'tools/publication-models.json'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check model availability and signing identities without generating content
+        env:
+          PRODUCER: ${{ secrets.HEBREO_PRODUCER_OPENAI_KEY }}
+          REVIEWER: ${{ secrets.HEBREO_REVIEWER_OPENAI_KEY }}
+          REVIEW_SIGN: ${{ secrets.HEBREO_REVIEWER_PRIVATE_KEY }}
+          RELEASE_SIGN: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          import {createPrivateKey,createPublicKey,sign,verify} from 'node:crypto';
+          const config=JSON.parse(readFileSync('tools/publication-models.json','utf8'));
+          const env=process.env;
+          const missing=[];
+          if(env.PRODUCER===env.REVIEWER)missing.push('independent credentials');
+          for(const role of ['PRODUCER','REVIEWER']){
+            try{
+              if(!env[role])throw Error();
+              const res=await fetch('https://api.openai.com/v1/models',{headers:{Authorization:'Bearer '+env[role]},redirect:'error',signal:AbortSignal.timeout(20000)});
+              console.log(role,'HTTP',res.status);
+              if(!res.ok)throw Error();
+              const ids=new Set((await res.json()).data.map(m=>m.id));
+              for(const [task,id] of Object.entries(config[role])){
+                if(!ids.has(id))missing.push(task);
+                console.log(task,id,ids.has(id)?'listed':'unavailable');
+              }
+              console.log(role,'alternatives',['gpt-4.1','gpt-4.1-mini','gpt-5-mini','gpt-image-1','gpt-image-1-mini','gpt-image-1.5','gpt-4o-mini-tts','gpt-audio','gpt-audio-mini','gpt-4o-transcribe','whisper-1'].filter(id=>ids.has(id)).join(','));
+            }catch{missing.push(role)}
+          }
+          const pins=readFileSync('js/publication-config.js','utf8');
+          const identities=new Set();
+          for(const [role,name] of [['REVIEW_SIGN','REVIEWER_KEY'],['RELEASE_SIGN','PUBLICATION_KEY']]){
+            try{
+              const key=createPrivateKey(env[role]),pub=createPublicKey(key);
+              const challenge=Buffer.from('Hebreo Alef readiness v1');
+              if(key.asymmetricKeyType!=='ed25519'||!verify(null,challenge,pub,sign(null,challenge,key)))throw Error();
+              const value=pub.export({type:'spki',format:'der'}).toString('base64');
+              if(identities.has(value))throw Error();
+              identities.add(value);
+              if(!pins.includes('export const '+name+'='+JSON.stringify(value)+';'))missing.push(name+' pin');
+              console.log(role,'valid');
+            }catch{missing.push(role);console.log(role,env[role]?'invalid':'missing')}
+          }
+          console.log('Missing prerequisites:',missing.join(', ')||'none');
+          if(missing.length)process.exitCode=1;
+          NODE

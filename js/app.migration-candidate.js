@@ -130,6 +130,7 @@ function migrateStableCardIds(){
  const replacements=new Map();
  for(const l of db.lessons)l.words.forEach((w,i)=>['he','es'].forEach(d=>{
   const oldId=legacyKey(l,i,d),newId=key(l,i,d);
+  if(oldId!==newId&&db.cards[oldId]&&db.cards[newId]&&JSON.stringify(db.cards[oldId])!==JSON.stringify(db.cards[newId]))throw Error('Conflicto entre identificadores de progreso');
   if(db.cards[oldId]&&!db.cards[newId])db.cards[newId]=db.cards[oldId];
   if(oldId!==newId){delete db.cards[oldId];replacements.set(oldId,newId)}
  }));
@@ -403,6 +404,9 @@ setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.d
  const {PUBLICATION_KEY}=await import('./publication-config.js');
  publicationKey=PUBLICATION_KEY;
  if(PUBLICATION_KEY){const {createReleaseCoordinator}=await import('./release-coordinator.js');releaseCoordinator=createReleaseCoordinator({db:storage,trustedPublicKey:PUBLICATION_KEY})}
- studyController=createStudySession(storage);home();
+ studyController=createStudySession(storage);
+ const beforeIds=JSON.stringify(db);db=structuredClone(db);migrateStableCardIds();
+ if(JSON.stringify(db)!==beforeIds){const migratedIds=db;const result=await studyController.mutate(state=>{if(JSON.stringify(state)!==beforeIds)throw Error('El progreso cambió durante la migración');state.cards=migratedIds.cards;state.history=migratedIds.history});db=result.state}
+ home();
  }catch(e){app.textContent='Entorno experimental no disponible: '+e.message}
 })();

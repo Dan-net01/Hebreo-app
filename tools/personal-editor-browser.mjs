@@ -53,6 +53,7 @@ try{
  console.log('Chromium: word replacement and signed catalog protection passed');
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
  await menu('Cambiar imagen');
+ assert.equal(await page.locator('dialog[open] input[capture="environment"]').count(),1);
  const png=Buffer.from(await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;canvas.getContext('2d').fillRect(0,0,4,4);return atob(canvas.toDataURL('image/png').split(',')[1]).split('').map(c=>c.charCodeAt(0))}));
  await page.locator('dialog[open] input[type=file]:not([capture])').setInputFiles({name:'image.png',mimeType:'image/png',buffer:png});
  await page.locator('dialog button').filter({hasText:'Confirmar y guardar'}).waitFor();
@@ -95,6 +96,13 @@ try{
  await page.getByRole('button',{name:'Escuchar ejemplo personal'}).click();
  await page.waitForFunction(()=>!!document.getElementById('cardPronAudio')?.src);
  console.log('Chromium: personal image, audio and word survive reload');
+ await page.evaluate(()=>start('2026-12-15|es'));
+ await page.waitForFunction(()=>document.querySelector('section.study>.word')?.textContent==='brújula');
+ await page.getByRole('button',{name:'Mostrar respuesta'}).click();
+ await page.waitForFunction(()=>document.querySelector('.answer:not([hidden])>.word')?.textContent==='מַצְפֵּן');
+ await page.evaluate(()=>start('2026-12-15|he'));
+ await page.waitForFunction(()=>document.querySelector('section.study>.word')?.textContent==='מַצְפֵּן');
+ console.log('Chromium: personalized word appears in both study directions');
  await menu('Editar palabra');
  await page.locator('dialog form input').nth(1).fill('brújula de orientación');
  await page.locator('dialog form input[type="checkbox"]').check();

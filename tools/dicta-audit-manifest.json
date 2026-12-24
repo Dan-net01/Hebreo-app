@@ -5,12 +5,22 @@
   "files": {
     "BertForDiacritization.py": "f9889b5b9759e96a6b4846ffe11c500f9e150225f3d45f370c1244c7ec4e128a",
     "config.json": "296542de4279f3c252a9566bc78b5182162c5677bfdc26a50cfbb230c7d9f5f0",
-    "tokenizer_config.json": "d742c6b550860659466c889e0983fe808e29c49511f8442f915c4c511859ff92"
+    "tokenizer_config.json": "d742c6b550860659466c889e0983fe808e29c49511f8442f915c4c511859ff92",
+    "special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+    "tokenizer.json": "8e62e3b46c924e14fc32c749ef8944c311411ce9c4dc01c5b606953a169140ba",
+    "vocab.txt": "a0da54b6930c826ba75e41c256181cd53164ab4fd4bfeedca06f75d8d75f9209",
+    "README.md": "a5056f78260f1157c1a69341acc80671e247a9416548c5a907fc8f47bd2534e6"
   },
   "constraints": {
     "productionApproved": false,
     "allowPickle": false,
     "allowCredentials": false,
     "requireOriginalConsonants": true
+  },
+  "license": {
+    "declared": "CC-BY-4.0",
+    "attribution": "Dicta — DictaBERT-large-char-menaked",
+    "source": "https://huggingface.co/dicta-il/dictabert-large-char-menaked",
+    "terms": "https://creativecommons.org/licenses/by/4.0/"
   }
 }

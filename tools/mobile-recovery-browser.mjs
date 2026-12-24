@@ -27,7 +27,7 @@ try{
   const blob=await new Promise(resolve=>canvas.toBlob(resolve));
   await savePersonalMedia({key,blob,role:'image',expectedVersion:1});
  });
- await one.click('button.deck');
+ await one.getByRole('button',{name:'Repasar todas las tarjetas pendientes'}).click();
  await one.click('button[onclick="reveal()"]');
  await one.waitForSelector('.answer img');
  await one.waitForSelector('[aria-label="Opciones de carta"]');
@@ -43,6 +43,8 @@ try{
  assert.match(file.suggestedFilename(),/\.alef$/);
  const two=await open();
  await two.getByRole('button',{name:'Copias',exact:true}).click();
+ two.on("console",m=>console.log(m.text().slice(0,180)));
+ await two.evaluate(()=>new MutationObserver(()=>console.log(document.querySelector("#backupStatus").textContent)).observe(document.querySelector("#backupStatus"),{childList:true}));
  const upload=buffer=>two.locator('#personalInput').setInputFiles({name:'copy.alef',mimeType:'application/octet-stream',buffer});
  const tampered=Buffer.from(bytes);tampered[tampered.length-1]^=1;
  await upload(tampered);

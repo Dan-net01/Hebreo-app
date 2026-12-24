@@ -13,6 +13,6 @@ export function saveStudyState(db,expectedRaw,nextRaw){
   let reason;
   tx.oncomplete=()=>resolve(nextRaw);
   tx.onabort=()=>reject(reason||tx.error||Error('Study save aborted'));
-  r.onsuccess=()=>{try{if(r.result!==expectedRaw)throw Error('Concurrent state change');store.put(nextRaw,'active');}catch(e){reason=e;tx.abort();}};
+  r.onsuccess=()=>{try{if(r.result!==expectedRaw)throw Error('Concurrent state change');store.put(nextRaw,'active');}catch(e){reason=e;try{tx.abort()}catch(abortError){if(abortError.name!=='InvalidStateError')throw abortError;reject(reason)}}};
  });
 }

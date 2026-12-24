@@ -1,0 +1,30 @@
+name: Experimental study browser
+on:
+  push:
+    paths:
+      - '.github/workflows/study-browser.yml'
+      - 'tools/study-browser-smoke.mjs'
+      - 'js/app.study-candidate.js'
+      - 'js/study-session.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          sed 's@src="js/app.js"@src="js/app.study-candidate.js"@' index.html > study-test.html
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.51.1
+          npx --no-install playwright install --with-deps chromium
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/study-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/study-test.html >/dev/null && break; sleep 1; done
+          node tools/study-browser-smoke.mjs

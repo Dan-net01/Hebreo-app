@@ -1,5 +1,6 @@
 import {discoverReleases} from './release-discovery.js';
 import {createReleaseSync} from './release-sync.js';
+import {verifyReleaseManifest} from './signed-release.js';
 import {readActiveState} from './verified-state.js';
 export function createReleaseCoordinator({db,trustedPublicKey,fetchImpl=globalThis.fetch}={}){
  const installer=createReleaseSync({db,trustedPublicKey,fetchImpl});
@@ -9,21 +10,40 @@ export function createReleaseCoordinator({db,trustedPublicKey,fetchImpl=globalTh
  async synchronize(){
   if(busy)throw Error('Synchronization already in progress');
   busy=true;
-  const installed=[];
+  const installed=[],repaired=[];
   try{
    const {commit,dates}=await discoverReleases({fetchImpl});
    const state=JSON.parse(await readActiveState(db));
    if(!Array.isArray(state.lessons))throw Error('Invalid active lessons');
    const known=new Set(state.lessons.map(l=>l.date));
    for(const date of dates){
-    if(known.has(date))continue;
+    if(known.has(date)){
+     const envelope=state.releaseManifests?.[date];
+     if(!envelope)continue;
+     const payload=await verifyReleaseManifest({envelope,trustedPublicKey});
+     const assets=await new Promise((resolve,reject)=>{
+      const tx=db.transaction('media','readonly'),store=tx.objectStore('media');
+      const requests=payload.assets.map(a=>store.get(a.path));
+      tx.oncomplete=()=>resolve(requests.map(r=>r.result));
+      tx.onabort=()=>reject(tx.error||Error('Media audit aborted'));
+     });
+     let damaged=false;
+     for(let i=0;i<assets.length;i++){
+      const bytes=assets[i],asset=payload.assets[i];
+      if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==asset.bytes){damaged=true;break;}
+      const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+      if(digest!==asset.sha256){damaged=true;break;}
+     }
+     if(!damaged)continue;
+    }
     const result=await installer.sync({commit,date});
     if(result.added===1)installed.push(date);
+    if(result.repaired)repaired.push(date);
    }
-   return {status:'complete',commit,installed};
+   return {status:'complete',commit,installed,repaired};
   }catch(e){
    // Earlier successful transactions remain available. Never undo a valid lesson.
-   return {status:'interrupted',installed,error:e instanceof Error?e.message:'Synchronization failed'};
+   return {status:'interrupted',installed,repaired,error:e instanceof Error?e.message:'Synchronization failed'};
   }finally{busy=false}
  }
  };

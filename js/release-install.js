@@ -20,6 +20,11 @@ export async function installVerifiedRelease({db,envelope,trustedPublicKey,fetch
  if(counts.Sustantivo!==10||counts.Adjetivo!==5||counts.Verbo!==5)throw Error('Invalid category counts');
  for(const a of payload.assets){const k=a.role==='daily'?'daily':normalize(a.word)+':'+a.role;if(!roles.delete(k))throw Error('Unexpected asset role');}
  if(roles.size)throw Error('Missing asset roles');
+ // Preserve the authenticated role/path/hash mapping in the same atomic state update.
+ if(state.releaseManifests!==undefined&&(!state.releaseManifests||typeof state.releaseManifests!=='object'||Array.isArray(state.releaseManifests)))throw Error('Invalid media catalog');
+ state.releaseManifests??={};
+ if(Object.hasOwn(state.releaseManifests,lesson.date))throw Error('Existing media catalog conflict');
+ state.releaseManifests[lesson.date]=envelope;
  state.lessons.push(lesson);state.lessons.sort((a,b)=>a.date.localeCompare(b.date));
  await commitVerifiedRelease({db,expectedState,nextState:JSON.stringify(state),media,date:lesson.date});
  return {added:1,date:lesson.date};

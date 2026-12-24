@@ -1,5 +1,6 @@
 'use strict';
 const {randomBytes,hkdfSync,createCipheriv,createDecipheriv,createPrivateKey}=require('node:crypto');
+const {generateKeyPairSync,createPublicKey,privateDecrypt}=require('node:crypto');
 const {LIMIT}=require('./monthly-budget');
 const month=()=>new Date().toISOString().slice(0,7);
 function ledger(env=process.env,request=fetch){
@@ -27,7 +28,18 @@ function ledger(env=process.env,request=fetch){
   const result=await api('PUT',{sha,branch:'alef-ledger',message:'Persist encrypted monthly API ledger',content:Buffer.from(content).toString('base64')});
   if(!result.content?.sha||(await read()).sha!==result.content.sha)throw Error('Unconfirmed ledger write');
  }
- async function open(bootstrap=false){
+ function openingKey(row){
+  if(!row.inbox)throw Error('Missing reconciliation key');
+  return createPrivateKey(row.inbox);
+ }
+ function decode(row,m,sealed){
+  const bytes=privateDecrypt({key:openingKey(row),oaepHash:'sha256',oaepLabel:Buffer.from('alef-opening/'+m)},Buffer.from(sealed,'base64'));
+  const input=JSON.parse(bytes);
+  if(input.month!==m||!Number.isSafeInteger(input.micros)||input.micros<0||input.micros>LIMIT)throw Error('Incorrect billing record');
+  return input.micros;
+ }
+ async function open(bootstrap=false,sealed=null){
+
   const {sha,data}=bootstrap?{data:{version:1,limit:LIMIT,months:{}}}:await read();
   const m=month(),row=data.months[m]??={opening:null,reserved:0};
   const value=env.HEBREO_BUDGET_OPENING||'';
@@ -38,7 +50,24 @@ function ledger(env=process.env,request=fetch){
    if(row.opening!==null&&row.opening!==micros)throw Error('Opening already reconciled');
    row.opening=micros;
   }
+  if(row.opening!==null&&row.opening>LIMIT)throw Error('Above monthly limit');
+  if(!row.inbox&&row.opening===null){
+   row.inbox=generateKeyPairSync('rsa',{modulusLength:3072}).privateKey.export({format:'pem',type:'pkcs8'});
+  }
+  if(sealed){
+   const amount=decode(row,m,sealed);
+   if(row.opening!==null&&row.opening!==amount)throw Error('Conflicting opening');
+   row.opening=amount;
+  }
   await save(data,sha);
+ }
+ async function check(sealed=null){
+  const m=month(),row=(await read()).data.months[m];
+  if(!row)throw Error('Missing current month');
+  if(sealed&&row.opening!==decode(row,m,sealed))throw Error('Reconciliation failed');
+  if(row.opening===null)return createPublicKey(openingKey(row)).export({format:'der',type:'spki'}).toString('base64');
+  if(!Number.isSafeInteger(row.opening)||row.opening<0||!Number.isSafeInteger(row.reserved)||row.reserved<0||row.opening+row.reserved>LIMIT)throw Error('Invalid ledger');
+  return null;
  }
  function guard(upperBound,send){
   if(typeof upperBound!=='function'||typeof send!=='function')throw Error('Verified pricing required');
@@ -52,12 +81,16 @@ function ledger(env=process.env,request=fetch){
    return send(url,init);
   };
  }
- return {read,open,guard};
+ return {read,open,guard,check};
 }
 module.exports={ledger};
 if(require.main===module)(async()=>{
  const db=ledger();
- if(process.argv[2]!=='check')await db.open();
- if(!(await db.read()).data.months[month()])throw Error('Missing current month');
- console.log('Encrypted monthly ledger verified');
+ const file=require('node:path').join(__dirname,'budget-openings',month()+'.enc');
+ const fs=require('node:fs');
+ const sealed=fs.existsSync(file)?fs.readFileSync(file,'utf8').trim():null;
+ if(process.argv[2]!=='check')await db.open(false,sealed);
+ const key=await db.check(sealed);
+ if(key)console.log('Public reconciliation key '+key);
+ else console.log('Reconciled shared opening verified from encrypted storage');
 })();

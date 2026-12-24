@@ -2,7 +2,7 @@ name: Persistent monthly budget
 on:
   push:
     branches: [main]
-    paths: ['tools/remote-budget*.js', '.github/workflows/ledger.yml']
+    paths: ['tools/budget-openings/*.enc', 'tools/remote-budget*.js', '.github/workflows/ledger.yml']
   schedule:
     - cron: '8 0 * * *'
   workflow_dispatch:

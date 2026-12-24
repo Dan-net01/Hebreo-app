@@ -7,6 +7,8 @@ on:
       - 'tools/historical-catalog*'
       - 'tools/daily-candidate-pipeline*'
       - 'tools/daily-audio-assembler*'
+      - 'tools/daily-media-generator*'
+      - 'tools/openai-media-provider.js'
       - 'tools/linguistic-review.js'
       - 'tools/openai-vocabulary-provider.js'
       - 'js/lessons.js'
@@ -25,4 +27,4 @@ jobs:
         with:
           node-version: '22'
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: node --test tools/daily-lesson-generator.test.js tools/historical-catalog.test.js tools/daily-candidate-pipeline.test.js tools/daily-audio-assembler.test.js
+      - run: node --test tools/daily-lesson-generator.test.js tools/historical-catalog.test.js tools/daily-candidate-pipeline.test.js tools/daily-audio-assembler.test.js tools/daily-media-generator.test.js

@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'tools/mix-quality*'
+      - 'tools/ffmpeg-mix*'
       - 'tools/review-mixed-audio*'
       - '.github/workflows/mix-quality.yml'
 permissions:
@@ -15,4 +16,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --experimental-default-type=module --test tools/mix-quality.test.mjs tools/review-mixed-audio.test.mjs
+      - run: ffmpeg -version
+      - run: node --experimental-default-type=module --test tools/mix-quality.test.mjs tools/review-mixed-audio.test.mjs tools/ffmpeg-mix.test.mjs

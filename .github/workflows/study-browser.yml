@@ -6,6 +6,7 @@ on:
       - 'tools/study-browser-smoke.mjs'
       - 'js/app.study-candidate.js'
       - 'js/study-session.js'
+      - 'js/verified-state.js'
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,6 +27,8 @@ jobs:
           if [ ! -f js/media.js ]; then
             printf 'const visualCatalog={},dailyAudioCatalog={},wordAudioCatalog={};\n' > js/media.js
           fi
+          # Music is outside this FSRS-only test; omit its scripts from the fixture page.
+          sed -i 's@<script src="js/music-data.js"></script>@@;s@<script src="js/music.js"></script>@@' study-test.html
           npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.51.1
           npx --no-install playwright install --with-deps chromium
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/study-http.log 2>&1 &

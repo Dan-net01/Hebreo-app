@@ -22,13 +22,22 @@ export async function verifyReleaseManifest({envelope,trustedPublicKey,cryptoImp
 export async function stageSignedRelease({envelope,trustedPublicKey,fetchAsset,cryptoImpl=globalThis.crypto}){
  if(typeof fetchAsset!=='function')throw Error('Secure transport unavailable');
  const payload=await verifyReleaseManifest({envelope,trustedPublicKey,cryptoImpl});
- const media=[];
- for(const a of payload.assets){
-  const bytes=await fetchAsset(a.path,a.bytes);
-  if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==a.bytes)throw Error('Asset length mismatch');
-  const digest=Array.from(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-  if(digest!==a.sha256)throw Error('Asset integrity mismatch');
-  media.push({path:a.path,bytes});
+ const media=new Array(payload.assets.length);
+ // Limit Android memory and outstanding network reads. Settle every worker before retry.
+ let cursor=0,failure=null;
+ async function worker(){
+  while(!failure&&cursor<payload.assets.length){
+   const i=cursor++,a=payload.assets[i];
+   try{
+    const bytes=await fetchAsset(a.path,a.bytes);
+    if(!(bytes instanceof ArrayBuffer)||bytes.byteLength!==a.bytes)throw Error('Asset length mismatch');
+    const digest=Array.from(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+    if(digest!==a.sha256)throw Error('Asset integrity mismatch');
+    media[i]={path:a.path,bytes};
+   }catch(error){failure??=error||Error('Asset download failed')}
+  }
  }
+ await Promise.all([worker(),worker(),worker()]);
+ if(failure)throw failure;
  return {payload,media};
 }

@@ -62,7 +62,13 @@ test('signed release rejects tampering and corrupt media',async()=>{
  await assert.rejects(stageSignedRelease({...input,envelope:{...envelope,payload:payload+' '}}),/Untrusted/);
  assert.equal(reads,0);
  await assert.rejects(stageSignedRelease({...input,fetchAsset:async()=>new Uint8Array([1,2,4]).buffer}),/integrity/);
- assert.equal((await stageSignedRelease(input)).media.length,81);
+ let active=0,peak=0;
+ const staged=await stageSignedRelease({...input,fetchAsset:async()=>{
+  active++;peak=Math.max(active,peak);await new Promise(resolve=>setImmediate(resolve));active--;return bytes.slice().buffer;
+ }});
+ assert.equal(peak,3);
+ assert.equal(staged.media.length,81);
+ assert.deepEqual(staged.media.map(m=>m.path),JSON.parse(payload).assets.map(m=>m.path));
 });
 
 test('quota exhaustion aborts release without losing existing state',async()=>{

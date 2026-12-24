@@ -100,6 +100,23 @@ try{
  await page.waitForFunction(()=>personalActive?.row?.media?.example?.size>0,null,{timeout:10000});
  await page.getByRole('button',{name:'Escuchar ejemplo personal'}).click();
  await page.waitForFunction(()=>!!document.getElementById('cardPronAudio')?.src);
+ const roundtrip=await page.evaluate(async()=>{
+  const {exportPersonal,restorePersonal}=await import('/js/personal-backup.js');
+  const {openReleaseStorage,initializeReleaseState}=await import('/js/release-storage.js');
+  const target=await openReleaseStorage({open:(_,v)=>indexedDB.open('backup-test-'+Date.now(),v)});
+  try{
+   await initializeReleaseState(target,JSON.stringify(initial()));
+   const file=await exportPersonal(studyStorage);
+   await restorePersonal(target,file,validProgress,()=>true);
+   const row=await new Promise((resolve,reject)=>{
+    const q=target.transaction('media').objectStore('media').getAll();
+    q.onsuccess=()=>resolve(q.result[0]);q.onerror=()=>reject(q.error);
+   });
+   return [row.word[1],...['image','example','hebrew'].map(role=>row.media[role].size===personalActive.row.media[role].size)];
+  }finally{target.close()}
+ });
+ assert.deepEqual(roundtrip,['brújula',true,true,true]);
+ console.log('Chromium: microphone, imported audio and photo restored from personal backup');
  console.log('Chromium: personal image, audio and word survive reload');
  await page.evaluate(()=>start('2026-12-15|es'));
  await page.waitForFunction(()=>document.querySelector('section.study>.word')?.textContent==='brújula');

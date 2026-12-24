@@ -61,7 +61,17 @@ const signedLesson=date=>Object.hasOwn(db.releaseManifests||{},date);
 async function verifiedMedia(date,word,role){const {readVerifiedCardMedia}=await import('./verified-card-media.js');return readVerifiedCardMedia({db:studyStorage,trustedPublicKey:publicationKey,date,word,role})}
 
 let syncMessage='Falta configurar la clave pública de publicación. Podés estudiar sin conexión.';
-let lastCheck=0,pendingSync=null,lastCommit=null;
+let lastCheck=0,pendingSync=null,lastCommit=null,queuedDeck=null;
+async function fetchForStudy(url,options){
+ const batch=pendingSync;
+ const match=url.match(/\/content\/(\d{4}-\d{2}-\d{2})\//);
+ if(match){
+  if(batch.date!==match[1]){batch.date=match[1];batch.count=0}
+  syncMessage='Descargando '+batch.date+' · archivo '+(++batch.count)+' de 81';
+  showSync();
+ }
+ return fetch(url,{...options,signal:AbortSignal.any([options.signal,batch.signal])});
+}
 const syncStorageKey='alef-verified-check-v1';
 function lastSyncLabel(){
  try{
@@ -86,7 +96,7 @@ async function syncUpdates(automatic=false){
  showSync();
  try{
   const result=await releaseCoordinator.synchronize({skipCommit:automatic?lastCommit:null});
-  if(result.status==='complete'){
+  if(result.status==='complete'&&!pendingSync.signal.aborted){
    lastCommit=result.commit;
    try{localStorage.setItem(syncStorageKey,String(Date.now()))}catch{}
   }else{lastCommit=null;lastCheck=0}
@@ -99,7 +109,11 @@ async function syncUpdates(automatic=false){
   if(view==='home'&&!studyBusy){db=latest;home()}
   else if(JSON.stringify(latest)!==JSON.stringify(db))syncMessage='Hay cambios guardados. Tocá Buscar antes de continuar.';
  }catch{syncMessage='No se pudo comprobar el catálogo. Volvé a intentar.'}
- finally{pendingSync=null;showSync()}
+ finally{
+  pendingSync=null;showSync();
+  const deck=queuedDeck;queuedDeck=null;
+  if(deck&&view==='home')start(deck);
+ }
 }
 function checkDaily(){
  if(document.hidden||view!=='home')return;
@@ -166,7 +180,9 @@ function stats(c){return `<div class="stats"><div class="stat"><strong class="ne
 function countText(c){return `<span class="new">${c.n}</span> · <span class="learn">${c.l}</span> · <span class="due">${c.r}</span>`}
 function home(){if(studyBusy)return;discardDownload();stopCardAudio();view='home';scope=null;current=null;revealed=false;const cs=allCards(),c=counters(cs);app.innerHTML=header('Mis barajas','Vocabulario diario · repetición espaciada')+(storageOK?'':'<p class="notice">El navegador no garantiza guardado local. Exportá una copia antes de cerrar.</p>')+stats(c)+`<button class="primary wide" onclick="start('all')">Repasar todas las tarjetas pendientes</button><section class="panel"><div class="row"><div><h3>Actualizaciones</h3><small>Lecciones verificadas desde GitHub</small></div><button id="syncUpdatesButton" onclick="syncUpdates()">↻ Buscar</button></div><p id="syncUpdatesStatus" role="status" class="muted" style="font-size:13px;margin-top:8px">Tu progreso permanece solamente en este teléfono.</p><small id="syncTime" style="display:block;margin-top:6px"></small></section><div class="row section"><h2>Lecciones por fecha</h2><small>${db.lessons.length} día(s) · ${cs.length} tarjetas</small></div>`+db.lessons.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(l=>{let a=cs.filter(c=>c.l.date===l.date),k=counters(a);return `<section class="panel"><div class="row"><div><div class="tag">${esc(l.date)}</div><h2>${esc(l.title)}</h2></div><small>${l.words.length} palabras${l.words.some(w=>wordVisual(l,w))?" · "+l.words.filter(w=>wordVisual(l,w)).length+" imágenes":""}</small></div><div class="bar"><span style="width:${100*k.seen/(k.total||1)}%"></span></div><div class="stack">${['he','es'].map(d=>`<button class="deck" onclick="start('${l.date}|${d}')"><div><b>${d==='he'?'Hebreo → Español':'Español → Hebreo'}</b><small>${l.words.length} tarjetas independientes</small></div><span class="counts">${countText(counters(a.filter(c=>c.dir===d)))}</span></button>`).join('')}<button class="deck audio-deck" onclick="openDailyAudio('${l.date}')"><div><b>♫ Escucha pasiva</b><small>${dailyAudioHint(l.date)}</small></div><span>▶</span></button></div></section>`}).join('')+`<section class="panel"><h3>Datos y progreso</h3><p class="muted">${db.history.length} valoraciones registradas. Guardado en este navegador.</p><div class="actions"><button onclick="exportData()">Exportar JSON</button><button onclick="manage()">Copias y recuperación</button><button onclick="historyView()">Historial</button></div></section><p class="muted" style="font-size:12px">Motor basado en FSRS-6, con pasos de aprendizaje propios y retención objetivo del 90 %. El progreso y tus ediciones quedan en este dispositivo.</p>`;showSync()}
 function pool(){return allCards().filter(c=>scope==='all'||scope===`${c.l.date}|${c.dir}`)}
-function start(s){pendingSync?.abort();view='study';scope=s;session=0;undo=null;next()}
+function start(s){
+ if(pendingSync){queuedDeck=s;pendingSync.abort();syncMessage='Abriendo el mazo…';showSync();return}
+ view='study';scope=s;session=0;undo=null;next()}
 function next(){let p=pool(),t=Date.now();let ready=p.filter(c=>c.mem.due<=t&&c.mem.state!=='new').sort((a,b)=>a.mem.due-b.mem.due);let freshCards=p.filter(c=>c.mem.state==='new');current=ready[0]||freshCards[0]||null;revealed=false;renderStudy()}
 let personalMenuCleanup=null,personalMenuEpoch=0,personalActive=null,personalImageUrl=null,personalCardValidationFailed=false;
 async function attachPersonalMenu(card,section){
@@ -577,7 +593,7 @@ setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.d
   publicationKey=PUBLICATION_KEY;
   const {createReleaseCoordinator}=await import('./release-coordinator.js');
   releaseCoordinator=createReleaseCoordinator({db:storage,trustedPublicKey:publicationKey,
-   fetchImpl:(url,options)=>fetch(url,{...options,signal:AbortSignal.any([options.signal,pendingSync.signal])})});
+   fetchImpl:fetchForStudy});
   syncMessage='Buscá nuevas lecciones cuando tengas conexión.';
   showSync();
   document.addEventListener('visibilitychange',checkDaily);

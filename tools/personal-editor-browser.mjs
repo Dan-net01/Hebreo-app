@@ -70,8 +70,8 @@ try{
  await page.getByRole('button',{name:'Escuchar hebreo'}).click();
  await page.waitForFunction(()=>!!document.getElementById('cardPronAudio')?.src);
  console.log('Chromium: imported WAV decodes and plays');
- await menu('Restaurar original');
  page.once('dialog',d=>d.accept());
+ await menu('Restaurar original');
  // The action dispatches asynchronously; acceptance follows its confirmation.
  await page.waitForFunction(expected=>document.querySelector('section.study>.word')?.textContent===expected,firstHebrew,{timeout:15000});
  const restored=await active();

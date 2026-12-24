@@ -1,6 +1,6 @@
 {
   "PRODUCER": {
-    "HEBREO_IMAGE_MODEL": "gpt-image-1-mini",
+    "HEBREO_IMAGE_MODEL": "gpt-image-2",
     "HEBREO_SPEECH_MODEL": "gpt-4o-mini-tts"
   },
   "REVIEWER": {

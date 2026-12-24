@@ -53,6 +53,7 @@ try{
  console.log('Chromium: word replacement and signed catalog protection passed');
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
  await menu('Cambiar imagen');
+ await page.locator('dialog[open] input[capture="environment"]').waitFor({state:'attached'});
  assert.equal(await page.locator('dialog[open] input[capture="environment"]').count(),1);
  const png=Buffer.from(await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;canvas.getContext('2d').fillRect(0,0,4,4);return atob(canvas.toDataURL('image/png').split(',')[1]).split('').map(c=>c.charCodeAt(0))}));
  await page.locator('dialog[open] input[type=file]:not([capture])').setInputFiles({name:'image.png',mimeType:'image/png',buffer:png});

@@ -86,7 +86,7 @@ try{
  await page.click('button.good');
  await page.waitForFunction(()=>db.history.length===1&&!studyBusy);
  await page.reload();
- await status('0 nuevas');
+ await status('Verificación completa. 0 nuevas');
  assert.equal(await count(),initial+40);
  assert.equal(await page.evaluate(()=>db.history.length),1);
  assert.equal(downloads,162);

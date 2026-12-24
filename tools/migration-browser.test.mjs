@@ -22,3 +22,27 @@ test('migration preserves exact original and rejects conflicting study writes',a
  assert.equal(storage.getItem(),raw);
  }finally{db.close();}
 });
+
+test('release transaction rolls back all writes on duplicate media',async()=>{
+ const {IDBFactory}=await import('fake-indexeddb');
+ const {commitVerifiedRelease,initializeReleaseState}=await import('../js/release-storage.js');
+ const db=await openReleaseStorage(new IDBFactory());
+ try{
+ await initializeReleaseState(db,raw);
+ const next=JSON.stringify({...JSON.parse(raw),lessons:[]});
+ const media=Array.from({length:81},(_,i)=>({path:'asset-'+i,bytes:new Uint8Array([i]).buffer}));
+ media[80].path=media[0].path;
+ await assert.rejects(commitVerifiedRelease({db,expectedState:raw,nextState:next,media,date:'2026-12-25'}));
+ assert.equal(await readActiveState(db),raw);
+ const counts=await new Promise((resolve,reject)=>{
+ const tx=db.transaction(['media','backups'],'readonly'),a=tx.objectStore('media').count(),b=tx.objectStore('backups').count();
+ tx.oncomplete=()=>resolve([a.result,b.result]);tx.onabort=()=>reject(tx.error);
+ });
+ assert.deepEqual(counts,[0,0]);
+ media[80].path='asset-80';
+ await assert.rejects(commitVerifiedRelease({db,expectedState:next,nextState:next,media,date:'2026-12-25'}),/State changed/);
+ assert.equal(await readActiveState(db),raw);
+ await commitVerifiedRelease({db,expectedState:raw,nextState:next,media,date:'2026-12-25'});
+ assert.equal(await readActiveState(db),next);
+ }finally{db.close();}
+});

@@ -82,3 +82,19 @@ export async function savePersonalCorrection({key,original,proposed,otherWords,e
   tx.oncomplete=()=>resolve(next);tx.onabort=()=>reject(problem??tx.error??Error('No se guardó'));
  })}finally{db.close()}
 }
+
+export async function resetPersonalCard({key,expectedVersion},factory){
+ if(typeof key!=='string'||!key||!Number.isSafeInteger(expectedVersion)||expectedVersion<1)throw Error('Versión inválida');
+ const db=await openPersonalCardStore(factory);
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction('cards','readwrite'),store=tx.objectStore('cards'),req=store.get(key);
+  let next,problem;
+  req.onsuccess=()=>{
+   const old=req.result;
+   if(!old||old.version!==expectedVersion){problem=Error('La carta cambió; volvé a abrirla');tx.abort();return}
+   next={version:old.version+1,word:null,media:{},invalidated:[],history:[...old.history,{version:old.version,media:old.media,word:old.word??null,invalidated:old.invalidated??[]}].slice(-5)};
+   store.put(next,key);
+  };
+  tx.oncomplete=()=>resolve(next);tx.onabort=()=>reject(problem??tx.error??Error('No se restauró'));
+ })}finally{db.close()}
+}

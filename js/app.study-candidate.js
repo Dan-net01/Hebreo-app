@@ -144,7 +144,19 @@ async function attachPersonalMenu(card,section){
  const epoch=++personalMenuEpoch;
  try{
  const {mountPersonalCardController}=await import('./personal-card-controller.js');
+ const {personalCardKey,readPersonalCard}=await import('./personal-card-store.js');
+ const row=await readPersonalCard(personalCardKey(card.l.date,card.w[0]));
  if(epoch!==personalMenuEpoch||current!==card||!section.isConnected)return;
+ if(row?.word){
+ const words=section.querySelectorAll('.word'),he=card.dir==='he';
+ if(words[0])words[0].textContent=row.word[he?0:1];
+ if(words[1])words[1].textContent=row.word[he?1:0];
+ const details=section.querySelector('.details');if(details)details.textContent=row.word[3];
+ const example=section.querySelector('.example');if(example?.children.length===2){example.children[0].textContent=row.word[4];example.children[1].textContent=row.word[5]}
+ }
+ if(revealed&&row?.invalidated?.length){
+ const notice=document.createElement('p');notice.textContent='Contenido personal: hay recursos multimedia pendientes de reemplazo.';section.append(notice);
+ }
  const cleanup=await mountPersonalCardController({section,date:card.l.date,original:card.w,otherWords:db.lessons.flatMap(l=>l.words.filter(w=>w!==card.w)),onSaved:()=>{if(current===card&&view==='study')renderStudy()}});
  if(epoch!==personalMenuEpoch||!section.isConnected)cleanup();else personalMenuCleanup=cleanup;
  }catch(e){console.error('Editor personal:',e.message)}

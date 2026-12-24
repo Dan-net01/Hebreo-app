@@ -23,3 +23,22 @@ export async function commitPersonalReplacement({expectedState,date,index,propos
   tx.oncomplete=()=>resolve(result);tx.onabort=()=>reject(problem??tx.error??Error('Reemplazo cancelado'));
  })}finally{db.close()}
 }
+
+export async function initializePersonalStudy(serialized,factory){
+ const parsed=JSON.parse(serialized);
+ if(!Array.isArray(parsed.lessons)||!parsed.cards||!Array.isArray(parsed.history))throw Error('Estado de estudio inválido');
+ const db=await openPersonalStudyStorage(factory);
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction('state','readwrite'),store=tx.objectStore('state'),read=store.get('active');
+  let active;
+  read.onsuccess=()=>{active=read.result??serialized;if(read.result===undefined)store.add(active,'active')};
+  tx.oncomplete=()=>resolve(active);tx.onabort=()=>reject(tx.error??Error('Inicialización cancelada'));
+ })}finally{db.close()}
+}
+export async function readPersonalStudy(factory){
+ const db=await openPersonalStudyStorage(factory);
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction('state','readonly'),read=tx.objectStore('state').get('active');
+  tx.oncomplete=()=>resolve(read.result??null);tx.onabort=()=>reject(tx.error??Error('Lectura cancelada'));
+ })}finally{db.close()}
+}

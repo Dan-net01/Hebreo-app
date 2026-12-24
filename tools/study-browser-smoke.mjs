@@ -1,8 +1,14 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
-const browser=await chromium.launch({headless:true});
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const profile=await mkdtemp(join(tmpdir(),'hebreo-study-'));
+let browser;
+
 try{
- const page=await browser.newPage();
+ browser=await chromium.launchPersistentContext(profile,{headless:true});
+ let page=browser.pages()[0]||await browser.newPage();
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR:',e.stack)});page.on('requestfailed',r=>console.error('REQUEST FAILED:',r.url(),r.failure()));page.on('response',r=>{if(r.status()>=400)console.error('HTTP ERROR:',r.status(),r.url())});
  await page.goto('http://127.0.0.1:8765/study-test.html');
  try{await page.locator('button[onclick="start(\'all\')"]').waitFor({timeout:15000})}catch(e){console.error('APP CONTENT:',await page.locator('#app').textContent());console.error('PAGE ERRORS:',errors);throw e}
@@ -61,5 +67,12 @@ try{
  await page.locator('button[onclick="start(\'all\')"]').waitFor();
  assert.deepEqual(await state(),saved);
  assert.deepEqual(errors,[]);
+ await browser.close();browser=await chromium.launchPersistentContext(profile,{headless:true});
+ page=browser.pages()[0]||await browser.newPage();
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/study-test.html');
+ await page.locator('button[onclick="start(\'all\')"]').waitFor();
+ assert.deepEqual(await state(),saved);
+ assert.deepEqual(errors,[]);
  console.log('Chromium: rating, undo, reload persistence passed');
-}finally{await browser.close()}
+}finally{try{await browser?.close()}finally{await rm(profile,{recursive:true,force:true})}}

@@ -43,6 +43,9 @@ async function run(env){
  const days=await fs.readdir(ready).catch(e=>{if(e.code==='ENOENT')return [];throw e});
  const historical=await loadHistoricalCatalog(root);
  const {publicKey,context}=require('./publication-runtime').signingContext(env);
+ const {report,matches,validate}=require('./lesson-requests');
+ const pending=await report(root,historical,publicKey);
+ let head=env.GITHUB_SHA;
  const remote={publicKey,repository:env.GITHUB_REPOSITORY,token:env.GITHUB_TOKEN};
  const verify=createRemoteReceiptVerifier(remote);
  for(const date of days.sort()){
@@ -61,11 +64,15 @@ async function run(env){
    if(digest(payload.lessons[0])!==selection||digest(payload.assets)!==digest(pkg.assets))throw Error('Published date conflict');
    continue;
   }
-  const result=await publish({...context,pkg,historical,selection,expectedHead:env.GITHUB_SHA,
+  const requested=pending.find(r=>r.date===date);
+  if(requested)matches(requested,pkg.lesson);
+  for(const other of pending)if(other.date!==date)validate(other,[pkg.lesson]);
+  const result=await publish({...context,pkg,historical,selection,expectedHead:head,
    readAsset:(p,size)=>file(path.basename(p),size),commit:createGitHubAtomicCommit(remote),verify});
-  console.log('Verified publication',date,result.commitSha);return;
+  console.log('Verified publication',date,result.commitSha);
+  historical.push(pkg.lesson);head=result.commitSha;
  }
- console.log('No eligible new reviewed package. Nothing published.');
+ if(head===env.GITHUB_SHA)console.log('No eligible new reviewed package. Nothing published.');
 }
 module.exports={publish,eligible};
 if(require.main===module)run(process.env);

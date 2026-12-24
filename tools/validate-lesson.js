@@ -31,4 +31,4 @@ function validateLesson(lesson, historical) {
  for(const [cat,n] of Object.entries({Sustantivo:10,Adjetivo:5,Verbo:5}))if(counts[cat]!==n)errors.push(cat+': expected '+n+', got '+counts[cat]);
  return {ok:errors.length===0,errors,warnings,counts};
 }
-if(typeof module!=='undefined')module.exports={normalize,validateLesson};
+if(typeof module!=='undefined')module.exports={normalize,validateLesson,glosses};

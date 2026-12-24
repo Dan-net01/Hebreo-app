@@ -2,7 +2,7 @@ name: Publish reviewed lessons
 on:
   push:
     branches: [main]
-    paths: ['ready/**', 'tools/publish-ready*.js', '.github/workflows/autopublish.yml']
+    paths: ['requests/**', 'tools/lesson-requests*.js', 'ready/**', 'tools/publish-ready*.js', '.github/workflows/autopublish.yml']
   schedule:
     - cron: '17 7,8,10,14,18 * * *'
   workflow_dispatch:
@@ -13,14 +13,26 @@ jobs:
   release:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node --test tools/publish-ready.test.js tools/publication-gate.test.js
+      - run: node --test tools/lesson-requests.test.js tools/publish-ready.test.js tools/publication-gate.test.js
       - run: node tools/publish-ready.js
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HEBREO_REVIEWER_PRIVATE_KEY: ${{ secrets.HEBREO_REVIEWER_PRIVATE_KEY }}
+          HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}
+      - name: Fetch the verified release tree
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: current
+          persist-credentials: false
+      - name: Refresh signed Android index immediately
+        working-directory: current
+        run: node ../tools/mobile-catalog.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
           HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}

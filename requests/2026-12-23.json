@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-23",
+  "title": "El transporte público",
+  "words": [
+    [
+      "תַּחֲנָה",
+      "Estación / parada",
+      "Sustantivo"
+    ],
+    [
+      "נַהָג",
+      "Conductor",
+      "Sustantivo"
+    ],
+    [
+      "נוֹסֵעַ",
+      "Pasajero",
+      "Sustantivo"
+    ],
+    [
+      "כַּרְטִיס",
+      "Boleto / tarjeta",
+      "Sustantivo"
+    ],
+    [
+      "מַסְלוּל",
+      "Recorrido / ruta",
+      "Sustantivo"
+    ],
+    [
+      "כִּוּוּן",
+      "Dirección / sentido",
+      "Sustantivo"
+    ],
+    [
+      "פְּקָק",
+      "Atasco de tránsito",
+      "Sustantivo"
+    ],
+    [
+      "רָצִיף",
+      "Andén",
+      "Sustantivo"
+    ],
+    [
+      "תַּעֲרִיף",
+      "Tarifa",
+      "Sustantivo"
+    ],
+    [
+      "אִחוּר",
+      "Retraso",
+      "Sustantivo"
+    ],
+    [
+      "מָהִיר",
+      "Rápido",
+      "Adjetivo"
+    ],
+    [
+      "אִטִּי",
+      "Lento",
+      "Adjetivo"
+    ],
+    [
+      "יָשִׁיר",
+      "Directo",
+      "Adjetivo"
+    ],
+    [
+      "עָמוּס",
+      "Muy concurrido",
+      "Adjetivo"
+    ],
+    [
+      "עִירוֹנִי",
+      "Urbano",
+      "Adjetivo"
+    ],
+    [
+      "לִנְהֹג",
+      "Conducir",
+      "Verbo"
+    ],
+    [
+      "לְחַכּוֹת",
+      "Esperar",
+      "Verbo"
+    ],
+    [
+      "לַעֲלוֹת",
+      "Subir",
+      "Verbo"
+    ],
+    [
+      "לָרֶדֶת",
+      "Bajar",
+      "Verbo"
+    ],
+    [
+      "לִנְסֹעַ",
+      "Viajar",
+      "Verbo"
+    ]
+  ]
+}

@@ -57,7 +57,7 @@ function ledger(env=process.env,request=fetch){
 module.exports={ledger};
 if(require.main===module)(async()=>{
  const db=ledger();
- if(process.argv[2]!=='check')await db.open(process.argv[2]==='init');
+ if(process.argv[2]!=='check')await db.open();
  if(!(await db.read()).data.months[month()])throw Error('Missing current month');
  console.log('Encrypted monthly ledger verified');
 })();

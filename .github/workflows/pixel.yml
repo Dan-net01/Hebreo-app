@@ -1,0 +1,21 @@
+name: Pixel APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/pixel.yml', 'movil/Hebreo-Alef.html']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hebreo-Alef-Pixel
+          path: out/Hebreo-Alef.apk
+          if-no-files-found: error

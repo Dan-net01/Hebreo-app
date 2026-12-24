@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 24
       - run: node --test tools/remote-budget.test.js tools/monthly-budget.test.js
-      - run: node tools/remote-budget.js init
+      - run: node tools/remote-budget.js
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}

@@ -299,7 +299,7 @@ if(cardPronPlayer&&typeof cardPronPlayer.addEventListener==='function'){
  cardPronPlayer.addEventListener('error',()=>{if(cardAudioUrl)cardAudioStatus('No se pudo reproducir el audio. Volvé a intentar.')})
 }
 
-function manage(){alert('Importación deshabilitada en la prueba');return;stopCardAudio();view='manage';app.innerHTML=header('Añadir una lección','Una fecha = dos barajas nuevas',true)+`<section class="panel"><h2>Importar vocabulario</h2><p class="muted">Pegá el JSON de la lección diaria, o las 20 palabras en formato TSV (hebreo, español, categoría y opcionalmente formas, ejemplo hebreo y traducción; separados por tabulaciones).</p><label for="date">Fecha (para TSV)</label><input type="date" id="date" value="${new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})}"><label for="title">Tema (para TSV)</label><input id="title" placeholder="Ej. La familia"><label for="payload">JSON o TSV</label><textarea id="payload" placeholder='{"date":"2026-12-16","title":"Tema","words":[["hebreo","español","Sustantivo","formas","ejemplo","traducción"]]}'></textarea><p id="msg" class="notice"></p><div class="actions"><button class="primary" onclick="importLesson()">Crear las dos barajas</button></div></section><section class="panel"><h2>Restaurar copia de seguridad</h2><p class="muted">Reemplaza los datos locales por una copia exportada. Guardá una copia actual antes de restaurar.</p><input type="file" id="restore" accept="application/json,.json" onchange="restoreData(event)"></section>`}
+function manage(){if(studyBusy)return;clearVerifiedImage();stopCardAudio();view='manage';app.innerHTML=header('Copias de seguridad','Restaurar únicamente el progreso',true)+`<section class="panel"><h2>Restaurar progreso</h2><p>Exportá una copia actual antes de continuar. Las lecciones y los archivos verificados no se reemplazarán.</p><input type="file" accept="application/json,.json" onchange="restoreData(event)"></section>`}
 function validLesson(l,existing=[]){if(!l||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||!Number.isFinite(Date.parse(l.date))||new Date(l.date+'T00:00:00Z').toISOString().slice(0,10)!==l.date||typeof l.title!=='string'||!l.title.trim()||!Array.isArray(l.words)||!l.words.length||l.words.length>500)throw Error('Fecha, tema o lista de palabras no válidos.');let seen=new Set(existing.flatMap(x=>x.words.map(w=>normalizeHebrew(w[0]))));for(let w of l.words){if(!Array.isArray(w)||w.length<2||w.length>6||w.some(x=>typeof x!=='string')||!w[0].trim()||!w[1].trim())throw Error('Cada palabra necesita hebreo y español; máximo seis campos de texto.');let k=normalizeHebrew(w[0]);if(seen.has(k))throw Error(`La palabra hebrea ${w[0]} ya existe en otra tarjeta.`);seen.add(k)}return l}
 function importLesson(){try{let raw=document.getElementById('payload').value.trim(),l;if(raw.startsWith('{')||raw.startsWith('```')){l=JSON.parse(raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));}else{l={date:document.getElementById('date').value,title:document.getElementById('title').value,words:raw.split(/\r?\n/).filter(Boolean).map(x=>x.split('\t').map(y=>y.trim()))};if(l.words[0]?.[0].toLowerCase()==='hebreo')l.words.shift()}validLesson(l,db.lessons);if(db.lessons.some(x=>x.date===l.date))throw Error('Ya existe una lección con esa fecha. No se sobrescribirá tu progreso.');if(l.words.length!==20&&!confirm(`La lección contiene ${l.words.length} palabras, no 20. ¿Importar igualmente?`))return;db.lessons.push(l);save();home()}catch(e){document.getElementById('msg').textContent=e.message}}
 async function exportData(){
@@ -358,7 +358,26 @@ function showBackupParts(text,name){
  dialog.showModal();
 }
 function validProgress(cards,history){if(!cards||typeof cards!=='object'||Array.isArray(cards)||!Array.isArray(history))throw Error('No es una copia válida.');for(let m of Object.values(cards)){if(!m||!['new','learning','relearning','review'].includes(m.state)||['due','s','d','last','step','reps','lapses'].some(k=>!Number.isFinite(m[k])||m[k]<0))throw Error('Progreso inválido.')}for(const h of history){if(!h||typeof h.id!=='string'||!Number.isFinite(h.at)||!Number.isFinite(h.rating)||h.rating<1||h.rating>4||!Number.isFinite(h.due))throw Error('Historial inválido.')}}
-function restoreData(e){let f=e.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{try{let x=JSON.parse(reader.result);if(x.version===2){validProgress(x.cards,x.history);const validIds=new Set(allCards().map(c=>c.id)),cards=Object.fromEntries(Object.entries(x.cards).filter(([id])=>validIds.has(id))),history=x.history.filter(h=>validIds.has(h.id));if(confirm(`¿Restaurar el progreso de ${Object.keys(cards).length} tarjeta(s)?`)){db.cards=cards;db.history=history;save();home()}return}if(x.version!==1||!Array.isArray(x.lessons))throw Error('No es una copia válida.');validProgress(x.cards,x.history);x.lessons.forEach(l=>validLesson(l));if(new Set(x.lessons.map(l=>l.date)).size!==x.lessons.length)throw Error('Fechas duplicadas.');if(confirm('¿Reemplazar todos tus datos locales por esta copia antigua?')){db=x;mergeBundled();migrateStableCardIds();save();home()}}catch(err){document.getElementById('msg').textContent=err.message}};reader.readAsText(f)}
+async function restoreData(e){
+ const file=e.target.files[0];if(!file||studyBusy)return;
+ try{
+ if(file.size>20*1024*1024)throw Error('Respaldo demasiado grande');
+ const x=JSON.parse(await file.text());
+ if(![1,2].includes(x.version))throw Error('Versión de respaldo incompatible');
+ validProgress(x.cards,x.history);
+ const ids=new Set(allCards().map(c=>c.id));
+ if(Object.keys(x.cards).some(id=>!ids.has(id))||x.history.some(h=>!ids.has(h.id)))throw Error('El respaldo contiene tarjetas desconocidas');
+ if(!confirm('¿Restaurar solamente el progreso y el historial? Las lecciones verificadas no cambiarán.'))return;
+ studyBusy=true;app.inert=true;
+ const expected=JSON.stringify(db);
+ const result=await studyController.mutate(state=>{
+ if(JSON.stringify(state)!==expected)throw Error('El estado cambió durante la restauración');
+ state.cards=structuredClone(x.cards);state.history=structuredClone(x.history);
+ });
+ db=result.state;
+ }catch(error){alert('Restauración rechazada: '+error.message)}
+ finally{studyBusy=false;app.inert=false;home()}
+}
 function historyView(){clearVerifiedImage();stopCardAudio();view='history';const lookup=new Map(allCards().map(c=>[c.id,c]));app.innerHTML=header('Historial','Últimas 100 valoraciones',true)+`<section class="panel history">${db.history.slice(-100).reverse().map(h=>{let c=lookup.get(h.id);return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">${esc(c?.w[0]||'Tarjeta')} · ${esc(['','Again','Hard','Good','Easy'][h.rating])}<br>${esc(new Date(h.at).toLocaleString('es'))} → ${esc(new Date(h.due).toLocaleString('es'))}</div>`}).join('')||'Todavía no hay valoraciones.'}</section>`}
 document.addEventListener('keydown',e=>{if(studyBusy||view!=='study'||e.repeat||e.target.matches('input,textarea,button'))return;if(e.code==='Space'&&!revealed){e.preventDefault();reveal()}else if(revealed&&['1','2','3','4'].includes(e.key))rate(Number(e.key))});
 setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.due<=Date.now()))next();},5000);app.textContent='Inicializando entorno experimental…';

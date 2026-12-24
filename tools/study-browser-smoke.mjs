@@ -87,5 +87,28 @@ try{
  });
  assert.deepEqual(migration,{reps:8,original:true});
  assert.deepEqual(errors,[]);
+ const playback=await page.evaluate(async()=>{
+ const {createCardMediaSession}=await import('/js/card-media-session.js');
+ const {createCardMediaPlayer}=await import('/js/card-media-player.js');
+ const audio=document.createElement('audio'),image=document.createElement('img');
+ audio.muted=true;document.body.append(audio,image);
+ // Real decodable PCM WAV fixture, not a linguistic recording.
+ const buffer=new ArrayBuffer(44+16000*2),v=new DataView(buffer);
+ const tag=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ tag(0,'RIFF');v.setUint32(4,buffer.byteLength-8,true);tag(8,'WAVE');tag(12,'fmt ');
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,buffer.byteLength-44,true);
+ const session=createCardMediaSession({read:async()=>new Blob([buffer],{type:'audio/wav'})});
+ const player=createCardMediaPlayer({audio,image,session});
+ try{
+ player.select({date:'2026-12-25',word:'a'});
+ const started=await player.play('hebrew');
+ const playing=!audio.paused&&audio.readyState>=2;
+ player.select({date:'2026-12-25',word:'b'});
+ return {started,playing,stopped:audio.paused&&!audio.hasAttribute('src')};
+ }finally{player.close();audio.remove();image.remove()}
+ });
+ assert.deepEqual(playback,{started:true,playing:true,stopped:true});
+ assert.deepEqual(errors,[]);
+ console.log('Chromium: real audio decoding and navigation stop passed');
  console.log('Chromium: rating, undo, reload persistence passed');
 }finally{try{await browser?.close()}finally{await rm(profile,{recursive:true,force:true})}}

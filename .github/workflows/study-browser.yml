@@ -5,6 +5,9 @@ on:
       - '.github/workflows/study-browser.yml'
       - 'tools/study-browser-smoke.mjs'
       - 'js/app.study-candidate.js'
+      - 'js/app.migration-candidate.js'
+      - 'js/migration-*.js'
+      - 'js/legacy-migration.js'
       - 'js/study-session.js'
       - 'js/verified-state.js'
   workflow_dispatch:
@@ -22,7 +25,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          sed 's@src="js/app.js"@src="js/app.study-candidate.js"@' index.html > study-test.html
+          sed 's@src="js/app.js"@src="js/app.migration-candidate.js"@' index.html > study-test.html
           # Empty media catalogs are test fixtures only, not production content.
           if [ ! -f js/media.js ]; then
             printf 'const visualCatalog={},dailyAudioCatalog={},wordAudioCatalog={};\n' > js/media.js

@@ -6,6 +6,7 @@ on:
       - 'tools/validate-lesson.js'
       - 'tools/historical-catalog*'
       - 'tools/daily-candidate-pipeline*'
+      - 'tools/daily-audio-assembler*'
       - 'tools/linguistic-review.js'
       - 'tools/openai-vocabulary-provider.js'
       - 'js/lessons.js'
@@ -23,4 +24,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tools/daily-lesson-generator.test.js tools/historical-catalog.test.js tools/daily-candidate-pipeline.test.js
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: node --test tools/daily-lesson-generator.test.js tools/historical-catalog.test.js tools/daily-candidate-pipeline.test.js tools/daily-audio-assembler.test.js

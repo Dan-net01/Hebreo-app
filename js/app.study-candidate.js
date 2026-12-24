@@ -1,6 +1,6 @@
 
 'use strict';
-const DAY=86400000,MIN=60000,KEY='hebreo-alef-local-v1';
+const DAY=86400000,MIN=60000,KEY='hebreo-alef-experimental-v1';
 const UPDATE_URL='https://raw.githubusercontent.com/Dan-net01/Hebreo-app/main/updates/lessons.json';
 const UPDATE_TIME_KEY='hebreo-alef-last-update-v1';
 let playingDay=null, playingUrl=null, playingName=null, playingBlob=null, localAudioCache=new Map();
@@ -58,7 +58,7 @@ function onDailyAudioClose(){dailyLoadGeneration++;releaseDailyAudio();playingDa
 function setDailyMediaSession(){if(!('mediaSession' in navigator))return;const l=db.lessons.find(x=>x.date===playingDay);if(l&&'MediaMetadata' in window){try{navigator.mediaSession.metadata=new MediaMetadata({title:l.title,artist:'Hebreo Alef',album:'Escucha diaria · '+l.date})}catch(e){}}}
 
 function sameLesson(a,b){return a.title.trim()===b.title.trim()&&a.words.length===b.words.length&&a.words.every((w,i)=>normalizeHebrew(w[0])===normalizeHebrew(b.words[i][0])&&w[1].trim()===b.words[i][1].trim())}
-async function syncUpdates(){
+async function syncUpdates(){alert('Sincronización deshabilitada en la prueba');return;
  const button=document.getElementById('syncUpdatesButton'),status=document.getElementById('syncUpdatesStatus');
  if(button)button.disabled=true;
  if(status){status.className='notice';status.textContent='Buscando lecciones nuevas…'}
@@ -103,7 +103,7 @@ function mergeBundled(){
  }
 }
 let storageOK=true, db;try{const v=localStorage.getItem(KEY);db=v?JSON.parse(v):initial();if(db.version!==1||!Array.isArray(db.lessons)||!db.cards||!Array.isArray(db.history))throw Error('Formato inválido');}catch(e){db=initial();storageOK=false;}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(db));storageOK=true}catch(e){storageOK=false}}
+function save(){throw Error('Escritura fuera del controlador experimental bloqueada');}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalizeHebrew=t=>String(t).normalize('NFC').replace(/[\u0591-\u05bd\u05bf-\u05c7]/g,'').trim();
 const key=(l,i,d)=>`${l.date}|${encodeURIComponent(normalizeHebrew(l.words[i][0]))}|${d}`;
@@ -135,38 +135,43 @@ const app=document.getElementById('app');
 function header(title,sub,back=false){return `<header><div><div class="brand">HEBREO ALEF / מִלִּים</div><h1>${esc(title)}</h1><small>${esc(sub)}</small></div>${back?'<button class="outline" onclick="home()">← Barajas</button>':'<button class="outline" onclick="manage()">＋ Lección</button>'}</header>`}
 function stats(c){return `<div class="stats"><div class="stat"><strong class="new">${c.n}</strong><small>Nuevas</small></div><div class="stat"><strong class="learn">${c.l}</strong><small>Aprendiendo · listas</small></div><div class="stat"><strong class="due">${c.r}</strong><small>Repasos pendientes</small></div></div>`}
 function countText(c){return `<span class="new">${c.n}</span> · <span class="learn">${c.l}</span> · <span class="due">${c.r}</span>`}
-function home(){stopCardAudio();view='home';scope=null;current=null;revealed=false;const cs=allCards(),c=counters(cs);app.innerHTML=header('Mis barajas','Vocabulario diario · repetición espaciada')+(storageOK?'':'<p class="notice">El navegador no garantiza guardado local. Exportá una copia antes de cerrar.</p>')+stats(c)+`<button class="primary wide" onclick="start('all')">Repasar todas las tarjetas pendientes</button><section class="panel"><div class="row"><div><h3>Actualizaciones</h3><small>Lecciones verificadas desde GitHub</small></div><button id="syncUpdatesButton" onclick="syncUpdates()">↻ Buscar</button></div><p id="syncUpdatesStatus" class="muted" style="font-size:13px;margin-top:8px">Tu progreso permanece solamente en este teléfono.</p></section><div class="row section"><h2>Lecciones por fecha</h2><small>${db.lessons.length} día(s) · ${cs.length} tarjetas</small></div>`+db.lessons.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(l=>{let a=cs.filter(c=>c.l.date===l.date),k=counters(a);return `<section class="panel"><div class="row"><div><div class="tag">${esc(l.date)}</div><h2>${esc(l.title)}</h2></div><small>${l.words.length} palabras${l.words.some(w=>wordVisual(l,w))?" · "+l.words.filter(w=>wordVisual(l,w)).length+" imágenes":""}</small></div><div class="bar"><span style="width:${100*k.seen/(k.total||1)}%"></span></div><div class="stack">${['he','es'].map(d=>`<button class="deck" onclick="start('${l.date}|${d}')"><div><b>${d==='he'?'Hebreo → Español':'Español → Hebreo'}</b><small>${l.words.length} tarjetas independientes</small></div><span class="counts">${countText(counters(a.filter(c=>c.dir===d)))}</span></button>`).join('')}<button class="deck audio-deck" onclick="openDailyAudio('${l.date}')"><div><b>♫ Escucha pasiva</b><small>${dailyAudioHint(l.date)}</small></div><span>▶</span></button></div></section>`}).join('')+`<section class="panel"><h3>Datos y progreso</h3><p class="muted">${db.history.length} valoraciones registradas. Guardado en este navegador.</p><div class="actions"><button onclick="exportData()">Exportar copia</button><button onclick="manage()">Importar datos</button><button onclick="historyView()">Historial</button></div></section><p class="muted" style="font-size:12px">Motor basado en FSRS-6, con pasos de aprendizaje propios y retención objetivo del 90 %. No sincroniza con Anki ni con ChatGPT.</p>`}
+function home(){if(studyBusy)return;stopCardAudio();view='home';scope=null;current=null;revealed=false;const cs=allCards(),c=counters(cs);app.innerHTML=header('Mis barajas','Vocabulario diario · repetición espaciada')+(storageOK?'':'<p class="notice">El navegador no garantiza guardado local. Exportá una copia antes de cerrar.</p>')+stats(c)+`<button class="primary wide" onclick="start('all')">Repasar todas las tarjetas pendientes</button><section class="panel"><div class="row"><div><h3>Actualizaciones</h3><small>Lecciones verificadas desde GitHub</small></div><button id="syncUpdatesButton" onclick="syncUpdates()">↻ Buscar</button></div><p id="syncUpdatesStatus" class="muted" style="font-size:13px;margin-top:8px">Tu progreso permanece solamente en este teléfono.</p></section><div class="row section"><h2>Lecciones por fecha</h2><small>${db.lessons.length} día(s) · ${cs.length} tarjetas</small></div>`+db.lessons.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(l=>{let a=cs.filter(c=>c.l.date===l.date),k=counters(a);return `<section class="panel"><div class="row"><div><div class="tag">${esc(l.date)}</div><h2>${esc(l.title)}</h2></div><small>${l.words.length} palabras${l.words.some(w=>wordVisual(l,w))?" · "+l.words.filter(w=>wordVisual(l,w)).length+" imágenes":""}</small></div><div class="bar"><span style="width:${100*k.seen/(k.total||1)}%"></span></div><div class="stack">${['he','es'].map(d=>`<button class="deck" onclick="start('${l.date}|${d}')"><div><b>${d==='he'?'Hebreo → Español':'Español → Hebreo'}</b><small>${l.words.length} tarjetas independientes</small></div><span class="counts">${countText(counters(a.filter(c=>c.dir===d)))}</span></button>`).join('')}<button class="deck audio-deck" onclick="openDailyAudio('${l.date}')"><div><b>♫ Escucha pasiva</b><small>${dailyAudioHint(l.date)}</small></div><span>▶</span></button></div></section>`}).join('')+`<section class="panel"><h3>Datos y progreso</h3><p class="muted">${db.history.length} valoraciones registradas. Guardado en este navegador.</p><div class="actions"><button onclick="exportData()">Exportar copia</button><button onclick="manage()">Importar datos</button><button onclick="historyView()">Historial</button></div></section><p class="muted" style="font-size:12px">Motor basado en FSRS-6, con pasos de aprendizaje propios y retención objetivo del 90 %. No sincroniza con Anki ni con ChatGPT.</p>`}
 function pool(){return allCards().filter(c=>scope==='all'||scope===`${c.l.date}|${c.dir}`)}
 function start(s){view='study';scope=s;session=0;undo=null;next()}
 function next(){let p=pool(),t=Date.now();let ready=p.filter(c=>c.mem.due<=t&&c.mem.state!=='new').sort((a,b)=>a.mem.due-b.mem.due);let freshCards=p.filter(c=>c.mem.state==='new');current=ready[0]||freshCards[0]||null;revealed=false;renderStudy()}
 function renderStudy(){if(view!=='study')return;stopCardAudio();let p=pool(),c=counters(p),title=scope==='all'?'Repaso acumulativo':`${p[0]?.l.date||''} · ${scope.endsWith('|he')?'HE → ES':'ES → HE'}`;app.innerHTML=header(title,`${session} valoraciones en esta sesión`,true)+stats(c);if(!current){let upcoming=p.filter(c=>c.mem.state!=='new'&&c.mem.due>Date.now()).sort((a,b)=>a.mem.due-b.mem.due)[0];app.innerHTML+=`<section class="panel study"><div class="brand">Sesión al día</div><h2 style="font-size:28px;margin:12px 0">¡Buen trabajo!</h2><p class="muted">${upcoming?'Próxima tarjeta en '+wait(upcoming.mem.due-Date.now())+'.':'No hay tarjetas pendientes.'}</p><div class="actions"><button onclick="next()">Comprobar ahora</button><button onclick="home()">Volver a barajas</button></div></section>${undo?'<button class="wide outline" onclick="undoLast()">↶ Deshacer última valoración</button>':''}`;return}let w=current.w,he=current.dir==='he';app.innerHTML+=`${(revealed||undo)?`<div class="row">${revealed?`<span class="tag">${esc(w[2]||'Vocabulario')} · ${esc(current.l.title)}</span>`:'<span></span>'}${undo?'<button class="outline" onclick="undoLast()">↶ Deshacer</button>':''}</div>`:''}<section class="study"><div class="word ${he?'he':''}" dir="${he?'rtl':'auto'}">${esc(w[he?0:1])}</div>${revealed?`<div class="answer"><div class="word ${he?'':'he'}" dir="${he?'auto':'rtl'}">${esc(w[he?1:0])}</div>${visualMarkup(current.l,w)}${pronunciationMarkup(current.l,w)}${pronunciationActions()}<div class="details" dir="auto">${esc(w[3])}</div>${w[4]?`<div class="example"><div class="he" dir="rtl">${esc(w[4])}</div><div>${esc(w[5])}</div></div>`:''}</div>`:''}</section><div class="bottom">${revealed?`<div class="ratings">${plans(current.mem).map((x,i)=>`<button class="${['again','hard','good','easy'][i]}" onclick="rate(${i+1})"><span>${interval(x.delay)}</span><strong>${['Again','Hard','Good','Easy'][i]}</strong>${['Otra vez','Difícil','Bien','Fácil'][i]}</button>`).join('')}</div><small style="text-align:center">Valorá lo que realmente recordaste.</small>`:'<button class="primary wide" onclick="reveal()">Mostrar respuesta</button>'}</div>`}
 function reveal(){if(current&&!revealed){revealed=true;renderStudy()}}
-function commitStudyLocally(candidate){
- if(!storageOK)throw Error('Almacenamiento no disponible. Exportá una copia antes de continuar.');
- const previous=localStorage.getItem(KEY);
- if(previous!==JSON.stringify(db))throw Error('Los datos cambiaron. Recargá la aplicación.');
- const serialized=JSON.stringify(candidate);
- localStorage.setItem(KEY,serialized);
- if(localStorage.getItem(KEY)!==serialized)throw Error('No se pudo confirmar el guardado.');
- db=candidate;
+let studyController=null,studyBusy=false;
+async function commitStudyLocally(candidate){
+ if(!studyController)throw Error('Controlador de prueba no disponible');
+ const expected=JSON.stringify(db);
+ const result=await studyController.mutate(state=>{
+ if(JSON.stringify(state)!==expected)throw Error('Estado de estudio cambiado');
+ state.cards=candidate.cards;state.history=candidate.history;
+ });
+ db=result.state;
 }
-function rate(g){
- if(!current||!revealed||!Number.isInteger(g)||g<1||g>4)return;
+async function rate(g){
+ if(studyBusy||!current||!revealed||!Number.isInteger(g)||g<1||g>4)return;
  const now=Date.now(),id=current.id,candidate=structuredClone(db);
  const previous={id,old:candidate.cards[id]?structuredClone(candidate.cards[id]):null};
  const p=plans(current.mem,now)[g-1];delete p.delay;
  candidate.cards[id]=p;candidate.history.push({id,at:now,rating:g,due:p.due});
- try{commitStudyLocally(candidate)}catch(e){alert('Repaso no confirmado: '+e.message);return}
- undo=previous;session++;next();
+ studyBusy=true;app.inert=true;
+ try{await commitStudyLocally(candidate);undo=previous;session++;next()}
+ catch(e){alert('Repaso no confirmado: '+e.message)}
+ finally{studyBusy=false;app.inert=false}
 }
-function undoLast(){
- if(!undo)return;
+async function undoLast(){
+ if(studyBusy||!undo)return;
  const u=undo,candidate=structuredClone(db);
  if(candidate.history.at(-1)?.id!==u.id){alert('No se puede confirmar la última valoración.');return}
  if(u.old)candidate.cards[u.id]=u.old;else delete candidate.cards[u.id];
  candidate.history.pop();
- try{commitStudyLocally(candidate)}catch(e){alert('No se pudo deshacer: '+e.message);return}
- session=Math.max(0,session-1);undo=null;current=pool().find(c=>c.id===u.id)||null;revealed=!!current;renderStudy();
+ studyBusy=true;app.inert=true;
+ try{await commitStudyLocally(candidate);session=Math.max(0,session-1);undo=null;current=pool().find(c=>c.id===u.id)||null;revealed=!!current;renderStudy()}
+ catch(e){alert('No se pudo deshacer: '+e.message)}
+ finally{studyBusy=false;app.inert=false}
 }
 // Recorded pronunciation per word (no dependency on installed text-to-speech voices).
 let cardAudioUrl=null,cardAudioRequest=0;
@@ -274,7 +279,7 @@ if(cardPronPlayer&&typeof cardPronPlayer.addEventListener==='function'){
  cardPronPlayer.addEventListener('error',()=>{if(cardAudioUrl)cardAudioStatus('No se pudo reproducir el audio. Volvé a intentar.')})
 }
 
-function manage(){stopCardAudio();view='manage';app.innerHTML=header('Añadir una lección','Una fecha = dos barajas nuevas',true)+`<section class="panel"><h2>Importar vocabulario</h2><p class="muted">Pegá el JSON de la lección diaria, o las 20 palabras en formato TSV (hebreo, español, categoría y opcionalmente formas, ejemplo hebreo y traducción; separados por tabulaciones).</p><label for="date">Fecha (para TSV)</label><input type="date" id="date" value="${new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})}"><label for="title">Tema (para TSV)</label><input id="title" placeholder="Ej. La familia"><label for="payload">JSON o TSV</label><textarea id="payload" placeholder='{"date":"2026-12-16","title":"Tema","words":[["hebreo","español","Sustantivo","formas","ejemplo","traducción"]]}'></textarea><p id="msg" class="notice"></p><div class="actions"><button class="primary" onclick="importLesson()">Crear las dos barajas</button></div></section><section class="panel"><h2>Restaurar copia de seguridad</h2><p class="muted">Reemplaza los datos locales por una copia exportada. Guardá una copia actual antes de restaurar.</p><input type="file" id="restore" accept="application/json,.json" onchange="restoreData(event)"></section>`}
+function manage(){alert('Importación deshabilitada en la prueba');return;stopCardAudio();view='manage';app.innerHTML=header('Añadir una lección','Una fecha = dos barajas nuevas',true)+`<section class="panel"><h2>Importar vocabulario</h2><p class="muted">Pegá el JSON de la lección diaria, o las 20 palabras en formato TSV (hebreo, español, categoría y opcionalmente formas, ejemplo hebreo y traducción; separados por tabulaciones).</p><label for="date">Fecha (para TSV)</label><input type="date" id="date" value="${new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Jerusalem'})}"><label for="title">Tema (para TSV)</label><input id="title" placeholder="Ej. La familia"><label for="payload">JSON o TSV</label><textarea id="payload" placeholder='{"date":"2026-12-16","title":"Tema","words":[["hebreo","español","Sustantivo","formas","ejemplo","traducción"]]}'></textarea><p id="msg" class="notice"></p><div class="actions"><button class="primary" onclick="importLesson()">Crear las dos barajas</button></div></section><section class="panel"><h2>Restaurar copia de seguridad</h2><p class="muted">Reemplaza los datos locales por una copia exportada. Guardá una copia actual antes de restaurar.</p><input type="file" id="restore" accept="application/json,.json" onchange="restoreData(event)"></section>`}
 function validLesson(l,existing=[]){if(!l||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||!Number.isFinite(Date.parse(l.date))||new Date(l.date+'T00:00:00Z').toISOString().slice(0,10)!==l.date||typeof l.title!=='string'||!l.title.trim()||!Array.isArray(l.words)||!l.words.length||l.words.length>500)throw Error('Fecha, tema o lista de palabras no válidos.');let seen=new Set(existing.flatMap(x=>x.words.map(w=>normalizeHebrew(w[0]))));for(let w of l.words){if(!Array.isArray(w)||w.length<2||w.length>6||w.some(x=>typeof x!=='string')||!w[0].trim()||!w[1].trim())throw Error('Cada palabra necesita hebreo y español; máximo seis campos de texto.');let k=normalizeHebrew(w[0]);if(seen.has(k))throw Error(`La palabra hebrea ${w[0]} ya existe en otra tarjeta.`);seen.add(k)}return l}
 function importLesson(){try{let raw=document.getElementById('payload').value.trim(),l;if(raw.startsWith('{')||raw.startsWith('```')){l=JSON.parse(raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));}else{l={date:document.getElementById('date').value,title:document.getElementById('title').value,words:raw.split(/\r?\n/).filter(Boolean).map(x=>x.split('\t').map(y=>y.trim()))};if(l.words[0]?.[0].toLowerCase()==='hebreo')l.words.shift()}validLesson(l,db.lessons);if(db.lessons.some(x=>x.date===l.date))throw Error('Ya existe una lección con esa fecha. No se sobrescribirá tu progreso.');if(l.words.length!==20&&!confirm(`La lección contiene ${l.words.length} palabras, no 20. ¿Importar igualmente?`))return;db.lessons.push(l);save();home()}catch(e){document.getElementById('msg').textContent=e.message}}
 async function exportData(){
@@ -365,5 +370,17 @@ function showBackupParts(text,name){
 function validProgress(cards,history){if(!cards||typeof cards!=='object'||Array.isArray(cards)||!Array.isArray(history))throw Error('No es una copia válida.');for(let m of Object.values(cards)){if(!m||!['new','learning','relearning','review'].includes(m.state)||['due','s','d','last','step','reps','lapses'].some(k=>!Number.isFinite(m[k])||m[k]<0))throw Error('Progreso inválido.')}for(const h of history){if(!h||typeof h.id!=='string'||!Number.isFinite(h.at)||!Number.isFinite(h.rating)||h.rating<1||h.rating>4||!Number.isFinite(h.due))throw Error('Historial inválido.')}}
 function restoreData(e){let f=e.target.files[0];if(!f)return;let reader=new FileReader();reader.onload=()=>{try{let x=JSON.parse(reader.result);if(x.version===2){validProgress(x.cards,x.history);const validIds=new Set(allCards().map(c=>c.id)),cards=Object.fromEntries(Object.entries(x.cards).filter(([id])=>validIds.has(id))),history=x.history.filter(h=>validIds.has(h.id));if(confirm(`¿Restaurar el progreso de ${Object.keys(cards).length} tarjeta(s)?`)){db.cards=cards;db.history=history;save();home()}return}if(x.version!==1||!Array.isArray(x.lessons))throw Error('No es una copia válida.');validProgress(x.cards,x.history);x.lessons.forEach(l=>validLesson(l));if(new Set(x.lessons.map(l=>l.date)).size!==x.lessons.length)throw Error('Fechas duplicadas.');if(confirm('¿Reemplazar todos tus datos locales por esta copia antigua?')){db=x;mergeBundled();migrateStableCardIds();save();home()}}catch(err){document.getElementById('msg').textContent=err.message}};reader.readAsText(f)}
 function historyView(){stopCardAudio();view='history';const lookup=new Map(allCards().map(c=>[c.id,c]));app.innerHTML=header('Historial','Últimas 100 valoraciones',true)+`<section class="panel history">${db.history.slice(-100).reverse().map(h=>{let c=lookup.get(h.id);return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">${esc(c?.w[0]||'Tarjeta')} · ${esc(['','Again','Hard','Good','Easy'][h.rating])}<br>${esc(new Date(h.at).toLocaleString('es'))} → ${esc(new Date(h.due).toLocaleString('es'))}</div>`}).join('')||'Todavía no hay valoraciones.'}</section>`}
-document.addEventListener('keydown',e=>{if(view!=='study'||e.repeat||e.target.matches('input,textarea,button'))return;if(e.code==='Space'&&!revealed){e.preventDefault();reveal()}else if(revealed&&['1','2','3','4'].includes(e.key))rate(Number(e.key))});
-setInterval(()=>{if(view==='study'&&!current&&pool().some(c=>c.mem.due<=Date.now()))next();},5000);mergeBundled();migrateStableCardIds();save();home();
+document.addEventListener('keydown',e=>{if(studyBusy||view!=='study'||e.repeat||e.target.matches('input,textarea,button'))return;if(e.code==='Space'&&!revealed){e.preventDefault();reveal()}else if(revealed&&['1','2','3','4'].includes(e.key))rate(Number(e.key))});
+setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.due<=Date.now()))next();},5000);app.textContent='Inicializando entorno experimental…';
+(async()=>{
+ try{
+ const {openReleaseStorage,initializeReleaseState}=await import('./release-storage.js');
+ const {readActiveState}=await import('./verified-state.js');
+ const {createStudySession}=await import('./study-session.js');
+ const isolated={open:(_name,version)=>indexedDB.open('hebreo-alef-study-sandbox-v1',version)};
+ const storage=await openReleaseStorage(isolated);
+ try{db=JSON.parse(await readActiveState(storage))}
+ catch(e){if(e.message!=='Active state unavailable')throw e;db=initial();migrateStableCardIds();await initializeReleaseState(storage,JSON.stringify(db))}
+ studyController=createStudySession(storage);home();
+ }catch(e){app.textContent='Entorno experimental no disponible: '+e.message}
+})();

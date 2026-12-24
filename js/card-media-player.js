@@ -1,8 +1,13 @@
 import {createCardMediaSession} from './card-media-session.js';
-export function createCardMediaPlayer({db,trustedPublicKey,audio,image,session=createCardMediaSession({db,trustedPublicKey})}={}){
+export function createCardMediaPlayer({db,trustedPublicKey,audio,image,music,session=createCardMediaSession({db,trustedPublicKey})}={}){
  if(!audio||!image)throw Error('Media elements required');
  let generation=0,request=0,closed=false;
- function stopAudio(){audio.pause();audio.removeAttribute('src');audio.load()}
+ let releaseSpeech=null;
+ function endSpeech(){releaseSpeech?.();releaseSpeech=null}
+ function stopAudio(){endSpeech();audio.pause();audio.removeAttribute('src');audio.load()}
+ const onEnded=()=>{if(audio.ended)endSpeech()};
+ const onError=()=>{if(audio.error)endSpeech()};
+ audio.addEventListener?.('ended',onEnded);audio.addEventListener?.('error',onError);
  function clear(){generation++;request++;stopAudio();image.removeAttribute('src');session.clear()}
  return {
  select(card){if(closed)throw Error('Player closed');clear();session.select(card)},
@@ -18,10 +23,11 @@ export function createCardMediaPlayer({db,trustedPublicKey,audio,image,session=c
   const url=await session.load(role);
   if(ticket!==generation||id!==request||closed)return false;
   audio.src=url;
+  releaseSpeech=music?.beginSpeech()??null;
   try{await audio.play()}catch(e){if(ticket!==generation||id!==request||closed)return false;stopAudio();throw e}
   return ticket===generation&&id===request&&!closed;
  },
  clear,
- close(){clear();session.close();closed=true}
+ close(){clear();session.close();audio.removeEventListener?.('ended',onEnded);audio.removeEventListener?.('error',onError);closed=true}
  };
 }

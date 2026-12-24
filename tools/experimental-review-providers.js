@@ -20,6 +20,17 @@ function configureExperimentalReviewProviders({allowPaid=false,reviewerKey,produ
  const linguistic=createOpenAILinguisticReviewer({...common,model:linguisticModel}),visual=createOpenAIVisualReviewer({...common,model:visionModel});
  const wrap=(evaluate,scope,model,criteria)=>cache?createApprovedReviewCache({...cache,version:JSON.stringify([cache.version,model]),scope,criteria})(evaluate):evaluate;
  if(cache&&(!cache.version||typeof cache.version!=='string'))throw Error('Explicit cache policy version required');
- return {linguistic:wrap(linguistic,'linguistic',linguisticModel,['translation','niqqud','grammar','example','level']),visual:wrap(visual,'visual',visionModel,['image']),transcribe:localTranscribe||createOpenAIAudioTranscription({...common,model:transcriptionModel}),inspectAcoustics:createOpenAIAcousticInspector({...common,model:acousticModel}),alignDaily,inspectDailyAcoustics};
+ const acoustic=createOpenAIAcousticInspector({...common,model:acousticModel});
+ const inspectAcoustics=async input=>{
+  if(!cache)return acoustic(input);
+  const {bytes,reference,criteria,profile}=input;
+  const run=wrap(async ({assets})=>{
+   const v=await acoustic({...input,bytes:assets[0].bytes});
+   return {...Object.fromEntries(criteria.map(k=>[k,v[k].decision])),evidenceByCriterion:Object.fromEntries(criteria.map(k=>[k,v[k].evidence]))};
+  },'acoustic',acousticModel,criteria);
+  const verdict=await run({word:[JSON.stringify(reference),profile],assets:[{role:'audio',bytes}]});
+  return Object.fromEntries(criteria.map(k=>[k,{decision:verdict[k],evidence:verdict.evidenceByCriterion[k]}]));
+ };
+ return {linguistic:wrap(linguistic,'linguistic',linguisticModel,['translation','niqqud','grammar','example','level']),visual:wrap(visual,'visual',visionModel,['image']),transcribe:localTranscribe||createOpenAIAudioTranscription({...common,model:transcriptionModel}),inspectAcoustics,alignDaily,inspectDailyAcoustics};
 }
 module.exports={configureExperimentalReviewProviders};

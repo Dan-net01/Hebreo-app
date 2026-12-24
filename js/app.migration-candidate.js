@@ -58,29 +58,19 @@ function onDailyAudioClose(){dailyLoadGeneration++;releaseDailyAudio();playingDa
 function setDailyMediaSession(){if(!('mediaSession' in navigator))return;const l=db.lessons.find(x=>x.date===playingDay);if(l&&'MediaMetadata' in window){try{navigator.mediaSession.metadata=new MediaMetadata({title:l.title,artist:'Hebreo Alef',album:'Escucha diaria · '+l.date})}catch(e){}}}
 
 function sameLesson(a,b){return a.title.trim()===b.title.trim()&&a.words.length===b.words.length&&a.words.every((w,i)=>normalizeHebrew(w[0])===normalizeHebrew(b.words[i][0])&&w[1].trim()===b.words[i][1].trim())}
-async function syncUpdates(){alert('Sincronización deshabilitada en la prueba');return;
- const button=document.getElementById('syncUpdatesButton'),status=document.getElementById('syncUpdatesStatus');
- if(button)button.disabled=true;
- if(status){status.className='notice';status.textContent='Buscando lecciones nuevas…'}
+let releaseCoordinator=null,releaseDatabase=null;
+async function syncUpdates(){
+ if(studyBusy)return;
+ if(!releaseCoordinator){alert('Sincronización no habilitada: falta la clave pública de publicación verificada.');return}
+ studyBusy=true;app.inert=true;
+ let message;
  try{
-  const response=await fetch(UPDATE_URL+'?t='+Date.now(),{cache:'no-store'});
-  if(!response.ok)throw Error('GitHub respondió '+response.status+'.');
-  const payload=await response.json();
-  if(!payload||payload.schema!==1||!Array.isArray(payload.lessons))throw Error('El archivo de actualización no tiene un formato válido.');
-  const additions=[];
-  for(const lesson of payload.lessons.slice().sort((a,b)=>a.date.localeCompare(b.date))){
-   const current=db.lessons.find(x=>x.date===lesson.date);
-   if(current){if(!sameLesson(current,lesson))throw Error('La lección '+lesson.date+' no coincide con la versión instalada. No se modificó nada.');continue}
-   validLesson(lesson,[...db.lessons,...additions]);
-   if(lesson.words.length!==20)throw Error('La lección '+lesson.date+' no contiene exactamente 20 palabras.');
-   additions.push(structuredClone(lesson));
-  }
-  if(additions.length){db.lessons.push(...additions);db.lessons.sort((a,b)=>a.date.localeCompare(b.date));save()}
-  localStorage.setItem(UPDATE_TIME_KEY,new Date().toISOString());
-  if(status)status.textContent=additions.length?`Actualización completa: ${additions.length} lección(es) nueva(s).`:'Ya tenés todas las lecciones disponibles.';
-  if(additions.length)setTimeout(home,1200);
- }catch(e){if(status){status.className='notice error';status.textContent='No se actualizó: '+e.message}}
- finally{if(button)button.disabled=false}
+  const result=await releaseCoordinator.synchronize();
+  const {readActiveState}=await import('./verified-state.js');
+  db=JSON.parse(await readActiveState(releaseDatabase));
+  message=result.status==='complete'?'Lecciones nuevas: '+result.installed.length:'Sincronización interrumpida. Lecciones conservadas: '+result.installed.length;
+ }catch(e){message='No se pudo confirmar la sincronización: '+e.message}
+ finally{studyBusy=false;app.inert=false;home();const status=document.getElementById('syncUpdatesStatus');if(status)status.textContent=message}
 }
 
 const initial=()=>({version:1,lessons:structuredClone(bundled),cards:{},history:[]});
@@ -380,7 +370,9 @@ setInterval(()=>{if(!studyBusy&&view==='study'&&!current&&pool().some(c=>c.mem.d
  const original=localStorage.getItem('hebreo-alef-local-v1');
  const snapshot={getItem:key=>key==='hebreo-alef-local-v1'?original:null};
  const migrated=await openMigratedStudy({storage:snapshot,indexedDBImpl:isolated,initialState:JSON.stringify(initial()),confirmMigration:original===null||confirm('¿Copiar el progreso original al entorno experimental? No se modificará el original.')});
- const storage=migrated.db;db=migrated.state;
+ const storage=migrated.db;db=migrated.state;releaseDatabase=storage;
+ const {PUBLICATION_KEY}=await import('./publication-config.js');
+ if(PUBLICATION_KEY){const {createReleaseCoordinator}=await import('./release-coordinator.js');releaseCoordinator=createReleaseCoordinator({db:storage,trustedPublicKey:PUBLICATION_KEY})}
  studyController=createStudySession(storage);home();
  }catch(e){app.textContent='Entorno experimental no disponible: '+e.message}
 })();

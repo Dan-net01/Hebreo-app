@@ -74,5 +74,18 @@ try{
  await page.locator('button[onclick="start(\'all\')"]').waitFor();
  assert.deepEqual(await state(),saved);
  assert.deepEqual(errors,[]);
+ const migration=await page.evaluate(async()=>{
+ const {openMigratedStudy}=await import('/js/migration-cutover.js');
+ const {saveStudyState}=await import('/js/verified-state.js');
+ const key='hebreo-alef-local-v1';
+ const raw=JSON.stringify({version:1,lessons:[],cards:{a:{reps:7}},history:[]});
+ localStorage.setItem(key,raw);
+ let opened=await openMigratedStudy({confirmMigration:true});
+ try{opened.state.cards.a.reps++;await saveStudyState(opened.db,raw,JSON.stringify(opened.state))}finally{opened.db.close()}
+ opened=await openMigratedStudy();
+ try{return {reps:opened.state.cards.a.reps,original:localStorage.getItem(key)===raw}}finally{opened.db.close()}
+ });
+ assert.deepEqual(migration,{reps:8,original:true});
+ assert.deepEqual(errors,[]);
  console.log('Chromium: rating, undo, reload persistence passed');
 }finally{try{await browser?.close()}finally{await rm(profile,{recursive:true,force:true})}}

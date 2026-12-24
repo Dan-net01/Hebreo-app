@@ -1,3 +1,4 @@
+import {createReleaseTransport} from './release-transport.js';
 import {discoverReleases} from './release-discovery.js';
 import {createReleaseSync} from './release-sync.js';
 import {verifyReleaseManifest} from './signed-release.js';
@@ -10,9 +11,10 @@ export function createReleaseCoordinator({db,trustedPublicKey,fetchImpl=globalTh
  async synchronize(){
   if(busy)throw Error('Synchronization already in progress');
   busy=true;
-  const installed=[],repaired=[];
+  const installed=[],repaired=[],revised=[];
   try{
    const {commit,dates}=await discoverReleases({fetchImpl});
+   const transport=createReleaseTransport({commit,fetchImpl});
    const state=JSON.parse(await readActiveState(db));
    if(!Array.isArray(state.lessons))throw Error('Invalid active lessons');
    const known=new Set(state.lessons.map(l=>l.date));
@@ -20,6 +22,12 @@ export function createReleaseCoordinator({db,trustedPublicKey,fetchImpl=globalTh
     if(known.has(date)){
      const envelope=state.releaseManifests?.[date];
      if(!envelope)continue;
+     const remote=await transport.fetchEnvelope(date);
+     if(remote.payload!==envelope.payload||remote.signature!==envelope.signature){
+      const result=await installer.sync({commit,date});
+      if(result.revised)revised.push(date);
+      continue;
+     }
      const payload=await verifyReleaseManifest({envelope,trustedPublicKey});
      const assets=await new Promise((resolve,reject)=>{
       const tx=db.transaction('media','readonly'),store=tx.objectStore('media');
@@ -40,10 +48,10 @@ export function createReleaseCoordinator({db,trustedPublicKey,fetchImpl=globalTh
     if(result.added===1)installed.push(date);
     if(result.repaired)repaired.push(date);
    }
-   return {status:'complete',commit,installed,repaired};
+   return {status:'complete',commit,installed,repaired,revised};
   }catch(e){
    // Earlier successful transactions remain available. Never undo a valid lesson.
-   return {status:'interrupted',installed,repaired,error:e instanceof Error?e.message:'Synchronization failed'};
+   return {status:'interrupted',installed,repaired,revised,error:e instanceof Error?e.message:'Synchronization failed'};
   }finally{busy=false}
  }
  };

@@ -303,45 +303,15 @@ function manage(){alert('Importación deshabilitada en la prueba');return;stopCa
 function validLesson(l,existing=[]){if(!l||typeof l.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(l.date)||!Number.isFinite(Date.parse(l.date))||new Date(l.date+'T00:00:00Z').toISOString().slice(0,10)!==l.date||typeof l.title!=='string'||!l.title.trim()||!Array.isArray(l.words)||!l.words.length||l.words.length>500)throw Error('Fecha, tema o lista de palabras no válidos.');let seen=new Set(existing.flatMap(x=>x.words.map(w=>normalizeHebrew(w[0]))));for(let w of l.words){if(!Array.isArray(w)||w.length<2||w.length>6||w.some(x=>typeof x!=='string')||!w[0].trim()||!w[1].trim())throw Error('Cada palabra necesita hebreo y español; máximo seis campos de texto.');let k=normalizeHebrew(w[0]);if(seen.has(k))throw Error(`La palabra hebrea ${w[0]} ya existe en otra tarjeta.`);seen.add(k)}return l}
 function importLesson(){try{let raw=document.getElementById('payload').value.trim(),l;if(raw.startsWith('{')||raw.startsWith('```')){l=JSON.parse(raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,''));}else{l={date:document.getElementById('date').value,title:document.getElementById('title').value,words:raw.split(/\r?\n/).filter(Boolean).map(x=>x.split('\t').map(y=>y.trim()))};if(l.words[0]?.[0].toLowerCase()==='hebreo')l.words.shift()}validLesson(l,db.lessons);if(db.lessons.some(x=>x.date===l.date))throw Error('Ya existe una lección con esa fecha. No se sobrescribirá tu progreso.');if(l.words.length!==20&&!confirm(`La lección contiene ${l.words.length} palabras, no 20. ¿Importar igualmente?`))return;db.lessons.push(l);save();home()}catch(e){document.getElementById('msg').textContent=e.message}}
 async function exportData(){
- const now=new Date();
- const dateParts=new Intl.DateTimeFormat('es-AR',{timeZone:'Asia/Jerusalem',day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now);
- const date=['day','month','year'].map(type=>dateParts.find(part=>part.type===type).value).join('-');
- const name='Copia de seguridad Hebreo Alef '+date+'.json';
- const backup={...db,exportedAt:now.toISOString()};
- const text=JSON.stringify(backup),file=new File([text],name,{type:'application/json'});
- if(typeof window.showSaveFilePicker==='function'){
-  let writer;
-  try{
-   const handle=await window.showSaveFilePicker({
-    suggestedName:name,
-    types:[{description:'Respaldo JSON',accept:{'application/json':['.json']}}]
-   });
-   writer=await handle.createWritable();
-   await writer.write(file);
-   await writer.close();
-   alert('Copia completa guardada.');
-   return;
-  }catch(error){
-   if(writer)await writer.abort().catch(()=>{});
-   if(error.name==='AbortError')return;
-  }
- }
- // Acode's embedded viewer routes blob downloads to Android DownloadManager.
- // Offer this route only in standalone Chrome on Android.
- const browserAgent=navigator.userAgent;
- const standaloneChrome=/Android/.test(browserAgent)&&/Chrome\//.test(browserAgent)&&!/; wv\b|Version\/4\.0/.test(browserAgent);
- if(standaloneChrome){
-  const url=URL.createObjectURL(file);
-  const link=document.createElement('a');
-  link.href=url;
-  link.download=name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
-  return;
- }
- showBackupParts(text,name);
+ if(studyBusy)return;
+ try{
+ const {prepareBackupExport}=await import('./release-backup.js');
+ const {blob,filename}=await prepareBackupExport(releaseDatabase,{now:new Date()});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=url;link.download=filename;
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(error){alert('No se pudo preparar el respaldo: '+error.message)}
 }
 function showBackupParts(text,name){
  const parts=Array.from(text.matchAll(/[\s\S]{1,6000}/gu),match=>match[0]);

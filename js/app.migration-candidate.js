@@ -95,7 +95,7 @@ async function syncUpdates(){
   const result=await releaseCoordinator.synchronize();
   const {readActiveState}=await import('./verified-state.js');
   db=JSON.parse(await readActiveState(releaseDatabase));
-  message=result.status==='complete'?'Lecciones nuevas: '+result.installed.length:'Sincronización interrumpida. Lecciones conservadas: '+result.installed.length;
+  message=(result.status==='complete'?'Sincronización completa.':'Sincronización interrumpida.')+' Lecciones nuevas: '+result.installed.length+'. Lecciones reparadas: '+result.repaired.length+'.';
  }catch(e){message='No se pudo confirmar la sincronización: '+e.message}
  finally{studyBusy=false;app.inert=false;home();const status=document.getElementById('syncUpdatesStatus');if(status)status.textContent=message}
 }

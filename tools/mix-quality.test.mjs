@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {assessMix} from './mix-quality.js';
+const tone=(amp,f=440)=>Float32Array.from({length:8000},(_,i)=>amp*Math.sin(2*Math.PI*f*i/8000));
+test('clear synthetic mix passes',()=>assert.equal(assessMix({voice:tone(.5),music:tone(.5,220)}).status,'pass'));
+test('music masking fails',()=>assert.equal(assessMix({voice:tone(.1),music:tone(.8,220),musicGain:1}).status,'fail'));
+test('clipping fails',()=>{const r=assessMix({voice:tone(.9),music:tone(.9),musicGain:1});assert.equal(r.status,'fail');assert.ok(r.clipped>0)});
+test('silence fails',()=>assert.equal(assessMix({voice:tone(0),music:tone(.5)}).status,'fail'));
+test('invalid samples rejected',()=>assert.throws(()=>assessMix({voice:new Float32Array([NaN]),music:new Float32Array([0])}),/Invalid PCM/));
+test('unaligned stems rejected',()=>assert.throws(()=>assessMix({voice:new Float32Array(2),music:new Float32Array(1)}),/Aligned PCM/));

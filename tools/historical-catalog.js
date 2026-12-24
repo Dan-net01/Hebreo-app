@@ -26,6 +26,7 @@ async function loadHistoricalCatalog(root){
  const dir=path.join(root,'releases');
  let entries;try{entries=await fs.readdir(dir)}catch(e){if(e.code!=='ENOENT')throw e;entries=[]}
  for(const name of entries.sort()){
+  if(name==='.gitkeep')continue;
   if(!/^\d{4}-\d{2}-\d{2}\.json$/.test(name))throw Error('Unexpected release entry: '+name);
   const envelope=JSON.parse(await fs.readFile(path.join(dir,name),'utf8'));
   const payload=JSON.parse(envelope.payload);

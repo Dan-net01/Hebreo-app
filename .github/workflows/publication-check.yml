@@ -47,7 +47,8 @@ jobs:
               console.log(role,'alternatives',['gpt-4.1','gpt-4.1-mini','gpt-5-mini','gpt-image-1','gpt-image-1-mini','gpt-image-1.5','gpt-4o-mini-tts','gpt-audio','gpt-audio-mini','gpt-4o-transcribe','whisper-1'].filter(id=>ids.has(id)).join(','));
             }catch{missing.push(role)}
           }
-          const pins=readFileSync('js/publication-config.js','utf8');
+          const source=readFileSync('js/publication-config.js','utf8');
+          const pins=Object.fromEntries([...source.matchAll(/^export const (REVIEWER_KEY|PUBLICATION_KEY)="([A-Za-z0-9+/=]+)";$/gm)].map(m=>[m[1],m[2]]));
           const identities=new Set();
           for(const [role,name] of [['REVIEW_SIGN','REVIEWER_KEY'],['RELEASE_SIGN','PUBLICATION_KEY']]){
             try{
@@ -57,8 +58,11 @@ jobs:
               const value=pub.export({type:'spki',format:'der'}).toString('base64');
               if(identities.has(value))throw Error();
               identities.add(value);
-              if(!pins.includes('export const '+name+'='+JSON.stringify(value)+';'))missing.push(name+' pin');
-              console.log(role,'valid');
+              if(value!==pins[name]){missing.push(name+' pin');continue}
+              const pinned=createPublicKey({key:Buffer.from(pins[name],'base64'),type:'spki',format:'der'});
+              const proof=sign(null,challenge,key);
+              if(!verify(null,challenge,pinned,proof)||verify(null,Buffer.from('changed'),pinned,proof))throw Error();
+              console.log(role,'public key matches, signature verified, altered challenge rejected');
             }catch{missing.push(role);console.log(role,env[role]?'invalid':'missing')}
           }
           console.log('Missing prerequisites:',missing.join(', ')||'none');

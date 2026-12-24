@@ -139,7 +139,7 @@ function home(){if(studyBusy)return;stopCardAudio();view='home';scope=null;curre
 function pool(){return allCards().filter(c=>scope==='all'||scope===`${c.l.date}|${c.dir}`)}
 function start(s){view='study';scope=s;session=0;undo=null;next()}
 function next(){let p=pool(),t=Date.now();let ready=p.filter(c=>c.mem.due<=t&&c.mem.state!=='new').sort((a,b)=>a.mem.due-b.mem.due);let freshCards=p.filter(c=>c.mem.state==='new');current=ready[0]||freshCards[0]||null;revealed=false;renderStudy()}
-let personalMenuCleanup=null,personalMenuEpoch=0;
+let personalMenuCleanup=null,personalMenuEpoch=0,personalActive=null,personalImageUrl=null;
 async function attachPersonalMenu(card,section){
  const epoch=++personalMenuEpoch;
  try{
@@ -147,12 +147,24 @@ async function attachPersonalMenu(card,section){
  const {personalCardKey,readPersonalCard}=await import('./personal-card-store.js');
  const row=await readPersonalCard(personalCardKey(card.l.date,card.w[0]));
  if(epoch!==personalMenuEpoch||current!==card||!section.isConnected)return;
+ personalActive={card,row};
  if(row?.word){
  const words=section.querySelectorAll('.word'),he=card.dir==='he';
  if(words[0])words[0].textContent=row.word[he?0:1];
  if(words[1])words[1].textContent=row.word[he?1:0];
  const details=section.querySelector('.details');if(details)details.textContent=row.word[3];
  const example=section.querySelector('.example');if(example?.children.length===2){example.children[0].textContent=row.word[4];example.children[1].textContent=row.word[5]}
+ }
+ if(revealed){
+ const figure=section.querySelector('.visual-card');
+ if(row?.media?.image||row?.invalidated?.includes('image')){
+  figure?.remove();
+  if(row.media?.image){
+   const img=document.createElement('img');personalImageUrl=URL.createObjectURL(row.media.image);img.src=personalImageUrl;img.alt=(row.word??card.w)[1];img.style.maxWidth='100%';section.querySelector('.answer')?.append(img);
+  }
+ }
+ if(row?.word)section.querySelector('.pronunciation')?.remove();
+ section.querySelector('.answer')?.removeAttribute('hidden');
  }
  if(revealed&&row?.invalidated?.length){
  const notice=document.createElement('p');notice.textContent='Contenido personal: hay recursos multimedia pendientes de reemplazo.';section.append(notice);
@@ -161,7 +173,7 @@ async function attachPersonalMenu(card,section){
  if(epoch!==personalMenuEpoch||!section.isConnected)cleanup();else personalMenuCleanup=cleanup;
  }catch(e){console.error('Editor personal:',e.message)}
 }
-function renderStudy(){if(view!=='study')return;personalMenuEpoch++;personalMenuCleanup?.();personalMenuCleanup=null;stopCardAudio();let p=pool(),c=counters(p),title=scope==='all'?'Repaso acumulativo':`${p[0]?.l.date||''} · ${scope.endsWith('|he')?'HE → ES':'ES → HE'}`;app.innerHTML=header(title,`${session} valoraciones en esta sesión`,true)+stats(c);if(!current){let upcoming=p.filter(c=>c.mem.state!=='new'&&c.mem.due>Date.now()).sort((a,b)=>a.mem.due-b.mem.due)[0];app.innerHTML+=`<section class="panel study"><div class="brand">Sesión al día</div><h2 style="font-size:28px;margin:12px 0">¡Buen trabajo!</h2><p class="muted">${upcoming?'Próxima tarjeta en '+wait(upcoming.mem.due-Date.now())+'.':'No hay tarjetas pendientes.'}</p><div class="actions"><button onclick="next()">Comprobar ahora</button><button onclick="home()">Volver a barajas</button></div></section>${undo?'<button class="wide outline" onclick="undoLast()">↶ Deshacer última valoración</button>':''}`;return}let w=current.w,he=current.dir==='he';app.innerHTML+=`${(revealed||undo)?`<div class="row">${revealed?`<span class="tag">${esc(w[2]||'Vocabulario')} · ${esc(current.l.title)}</span>`:'<span></span>'}${undo?'<button class="outline" onclick="undoLast()">↶ Deshacer</button>':''}</div>`:''}<section class="study"><div class="word ${he?'he':''}" dir="${he?'rtl':'auto'}">${esc(w[he?0:1])}</div>${revealed?`<div class="answer"><div class="word ${he?'':'he'}" dir="${he?'auto':'rtl'}">${esc(w[he?1:0])}</div>${visualMarkup(current.l,w)}${pronunciationMarkup(current.l,w)}${pronunciationActions()}<div class="details" dir="auto">${esc(w[3])}</div>${w[4]?`<div class="example"><div class="he" dir="rtl">${esc(w[4])}</div><div>${esc(w[5])}</div></div>`:''}</div>`:''}</section><div class="bottom">${revealed?`<div class="ratings">${plans(current.mem).map((x,i)=>`<button class="${['again','hard','good','easy'][i]}" onclick="rate(${i+1})"><span>${interval(x.delay)}</span><strong>${['Again','Hard','Good','Easy'][i]}</strong>${['Otra vez','Difícil','Bien','Fácil'][i]}</button>`).join('')}</div><small style="text-align:center">Valorá lo que realmente recordaste.</small>`:'<button class="primary wide" onclick="reveal()">Mostrar respuesta</button>'}</div>`;const section=app.querySelector('section.study');if(section)attachPersonalMenu(current,section)}
+function renderStudy(){if(view!=='study')return;personalMenuEpoch++;personalMenuCleanup?.();personalMenuCleanup=null;personalActive=null;if(personalImageUrl){URL.revokeObjectURL(personalImageUrl);personalImageUrl=null}stopCardAudio();let p=pool(),c=counters(p),title=scope==='all'?'Repaso acumulativo':`${p[0]?.l.date||''} · ${scope.endsWith('|he')?'HE → ES':'ES → HE'}`;app.innerHTML=header(title,`${session} valoraciones en esta sesión`,true)+stats(c);if(!current){let upcoming=p.filter(c=>c.mem.state!=='new'&&c.mem.due>Date.now()).sort((a,b)=>a.mem.due-b.mem.due)[0];app.innerHTML+=`<section class="panel study"><div class="brand">Sesión al día</div><h2 style="font-size:28px;margin:12px 0">¡Buen trabajo!</h2><p class="muted">${upcoming?'Próxima tarjeta en '+wait(upcoming.mem.due-Date.now())+'.':'No hay tarjetas pendientes.'}</p><div class="actions"><button onclick="next()">Comprobar ahora</button><button onclick="home()">Volver a barajas</button></div></section>${undo?'<button class="wide outline" onclick="undoLast()">↶ Deshacer última valoración</button>':''}`;return}let w=current.w,he=current.dir==='he';app.innerHTML+=`${(revealed||undo)?`<div class="row">${revealed?`<span class="tag">${esc(w[2]||'Vocabulario')} · ${esc(current.l.title)}</span>`:'<span></span>'}${undo?'<button class="outline" onclick="undoLast()">↶ Deshacer</button>':''}</div>`:''}<section class="study"><div class="word ${he?'he':''}" dir="${he?'rtl':'auto'}">${esc(w[he?0:1])}</div>${revealed?`<div class="answer" hidden><div class="word ${he?'':'he'}" dir="${he?'auto':'rtl'}">${esc(w[he?1:0])}</div>${visualMarkup(current.l,w)}${pronunciationMarkup(current.l,w)}${pronunciationActions()}<div class="details" dir="auto">${esc(w[3])}</div>${w[4]?`<div class="example"><div class="he" dir="rtl">${esc(w[4])}</div><div>${esc(w[5])}</div></div>`:''}</div>`:''}</section><div class="bottom">${revealed?`<div class="ratings">${plans(current.mem).map((x,i)=>`<button class="${['again','hard','good','easy'][i]}" onclick="rate(${i+1})"><span>${interval(x.delay)}</span><strong>${['Again','Hard','Good','Easy'][i]}</strong>${['Otra vez','Difícil','Bien','Fácil'][i]}</button>`).join('')}</div><small style="text-align:center">Valorá lo que realmente recordaste.</small>`:'<button class="primary wide" onclick="reveal()">Mostrar respuesta</button>'}</div>`;const section=app.querySelector('section.study');if(section)attachPersonalMenu(current,section)}
 function reveal(){if(current&&!revealed){revealed=true;renderStudy()}}
 let studyController=null,studyBusy=false;
 async function commitStudyLocally(candidate){
@@ -280,6 +292,10 @@ function cardAudioBlob(b64){return new Blob([Uint8Array.from(atob(b64),c=>c.char
 function speak(lang='he'){
  if(!current||!revealed)return;
  lang=lang==='es'?'es':'he';stopCardAudio();const request=cardAudioRequest,lesson=current.l,w=current.w;
+ if(personalActive?.card!==current){cardAudioStatus('Esperá la comprobación de la carta');return}
+ const role=lang==='es'?'spanish':'hebrew',local=personalActive.row;
+ if(local?.media?.[role]){playCardBlob(local.media[role],lang,request);return}
+ if(local?.invalidated?.includes(role)){cardAudioStatus('Audio pendiente de reemplazo');return}
  const record=cardAudioRecord(lesson,w),field=lang==='es'?'s':'h';
  if(record){playCardBlob(cardAudioBlob(record[field]),lang,request);return}
  const cached=importedWordAudio.get(lesson.date);

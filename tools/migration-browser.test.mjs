@@ -64,3 +64,26 @@ test('signed release rejects tampering and corrupt media',async()=>{
  await assert.rejects(stageSignedRelease({...input,fetchAsset:async()=>new Uint8Array([1,2,4]).buffer}),/integrity/);
  assert.equal((await stageSignedRelease(input)).media.length,81);
 });
+
+test('quota exhaustion aborts release without losing existing state',async()=>{
+ const {IDBFactory,IDBObjectStore}=await import('fake-indexeddb');
+ const {commitVerifiedRelease,initializeReleaseState}=await import('../js/release-storage.js');
+ const db=await openReleaseStorage(new IDBFactory());
+ const original=IDBObjectStore.prototype.add;
+ try{
+ await initializeReleaseState(db,raw);
+ let writes=0;
+ IDBObjectStore.prototype.add=function(...args){
+ if(this.name==='media'&&++writes===40)throw new DOMException('Simulated full storage','QuotaExceededError');
+ return original.apply(this,args);
+ };
+ const media=Array.from({length:81},(_,i)=>({path:'asset-'+i,bytes:new Uint8Array([i]).buffer}));
+ await assert.rejects(commitVerifiedRelease({db,expectedState:raw,nextState:raw,media,date:'2026-12-26'}),{name:'QuotaExceededError'});
+ assert.equal(await readActiveState(db),raw);
+ const counts=await new Promise((resolve,reject)=>{
+ const tx=db.transaction(['media','backups'],'readonly'),a=tx.objectStore('media').count(),b=tx.objectStore('backups').count();
+ tx.oncomplete=()=>resolve([a.result,b.result]);tx.onabort=()=>reject(tx.error);
+ });
+ assert.deepEqual(counts,[0,0]);
+ }finally{IDBObjectStore.prototype.add=original;db.close();}
+});

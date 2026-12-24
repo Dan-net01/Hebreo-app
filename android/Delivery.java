@@ -19,7 +19,7 @@ public class Delivery extends JobService {
  public boolean onStartJob(JobParameters p){
   task=new Thread(()->{
    boolean retry=false;
-   try{sync(this,true);}catch(Exception e){retry=true;}
+   try{sync(this,true);}catch(Exception e){android.util.Log.e("AlefTest","Background failed",e);retry=true;}
    final boolean failed=retry;
    Thread current=Thread.currentThread();
    getMainExecutor().execute(()->{if(task==current)jobFinished(p,failed);});
@@ -33,7 +33,7 @@ public class Delivery extends JobService {
   h.setConnectTimeout(12000);h.setReadTimeout(25000);h.setInstanceFollowRedirects(false);
   h.setRequestProperty("User-Agent","HebreoAlef-Android");h.setUseCaches(false);
   try{
-   if(h.getResponseCode()!=200)throw new IOException();
+   if(h.getResponseCode()!=200)throw new IOException("HTTP "+h.getResponseCode()+" remaining "+h.getHeaderField("X-RateLimit-Remaining"));
    try(InputStream in=h.getInputStream()){
     ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[16384];int n;
     while((n=in.read(buf))!=-1){if(out.size()+n>limit||Thread.interrupted())throw new IOException();out.write(buf,0,n);}

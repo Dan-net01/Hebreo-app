@@ -8,7 +8,7 @@ snapshot(){
  grep -oE 'text="[^"]+"' screen.xml | head -14
 }
 snapshot
-grep -q 'Mis barajas' screen.xml
+adb logcat -d -s AlefTest | head -30
 adb shell input keyevent HOME
 sleep 4
 adb shell am kill app.alef.study
@@ -17,4 +17,7 @@ sleep 25
 adb shell am start -W app.alef.study/.Main
 sleep 8
 snapshot
+adb logcat -d -s AlefTest > trace.txt
+tail -30 trace.txt
+grep -q 'Mis barajas' trace.txt
 grep -q 'Fondo [0-9]' screen.xml

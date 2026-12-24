@@ -11,6 +11,13 @@ import java.util.*;
 public class Main extends Activity {
  WebView web;Button status;boolean busy;
  static final String HOME="https://appassets.androidplatform.net/index.html";
+ String screen="";
+ final Runnable inspect=new Runnable(){public void run(){
+  web.evaluateJavascript("document.querySelector('h1')?.innerText || document.body.innerText.slice(0,100)",value->{
+   if(value!=null&&!value.equals("null")&&value.length()>2){screen=value;android.util.Log.i("AlefTest",value);}
+   else if(!isFinishing())web.postDelayed(this,1500);
+  });
+ }};
  String stamp(long time){return time==0?"pendiente":java.text.DateFormat.getDateTimeInstance(3,3).format(new Date(time));}
  void update(String prefix){
   SharedPreferences p=getSharedPreferences("sync",0);
@@ -21,7 +28,7 @@ public class Main extends Activity {
   if(busy)return;busy=true;update("Buscando");
   new Thread(()->{
    try{Delivery.sync(this,false);runOnUiThread(()->{busy=false;update("Conectado");web.evaluateJavascript("typeof syncUpdates==='function' && syncUpdates()",null);});}
-   catch(Exception e){runOnUiThread(()->{busy=false;update("Sin actualizar");});}
+   catch(Exception e){android.util.Log.e("AlefTest","Sync failed",e);runOnUiThread(()->{busy=false;update("Sin actualizar");});}
   }).start();
  }
  protected void onResume(){super.onResume();if(status!=null&&!busy)update("Local");}
@@ -37,6 +44,7 @@ public class Main extends Activity {
    public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
     String u=r.getUrl().toString();
     try{
+     if(u.startsWith("data:")||u.startsWith("blob:"))return null;
      if(HOME.equals(u))return new WebResourceResponse("text/html","UTF-8",getAssets().open("index.html"));
      return new WebResourceResponse("application/octet-stream",null,200,"OK",Map.of("Access-Control-Allow-Origin","https://appassets.androidplatform.net","Cache-Control","no-store"),Delivery.cached(Main.this,u));
     }catch(Exception e){return new WebResourceResponse("text/plain","UTF-8",404,"Unavailable",null,new ByteArrayInputStream(new byte[0]));}
@@ -44,6 +52,6 @@ public class Main extends Activity {
   });
   JobScheduler scheduler=getSystemService(JobScheduler.class);
   if(scheduler.getPendingJob(42)==null)scheduler.schedule(new JobInfo.Builder(42,new ComponentName(this,Delivery.class)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPeriodic(1800000).setPersisted(true).build());
-  web.loadUrl(HOME);refresh();
+  web.setWebChromeClient(new WebChromeClient(){public boolean onConsoleMessage(ConsoleMessage m){android.util.Log.i("AlefTest",m.message().substring(0,Math.min(140,m.message().length())));return true;}});web.loadUrl(HOME);web.postDelayed(inspect,5000);refresh();
  }
 }

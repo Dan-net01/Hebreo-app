@@ -81,14 +81,14 @@ try{
  const confirmation=page.waitForEvent('dialog');
  const upload=input.setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restored))});
  const prompt=await confirmation;assert.match(prompt.message(),/Restaurar solamente/);await prompt.accept();await upload;
- await page.locator('button[onclick="start(\\'all\\')"]').waitFor();
+ await page.locator('button[onclick="start(\'all\')"]').waitFor();
  assert.deepEqual(await state(),{...saved,cards:before.cards,history:before.history});
  await page.evaluate(()=>manage());
  const bad={...restored,cards:{...restored.cards,unknown:{reps:1}}};
  const rejection=page.waitForEvent('dialog');
  const badUpload=page.locator('input[type="file"]').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
  const warning=await rejection;assert.match(warning.message(),/Restauración rechazada/);await warning.accept();await badUpload;
- await page.locator('button[onclick="start(\\'all\\')"]').waitFor();
+ await page.locator('button[onclick="start(\'all\')"]').waitFor();
  assert.deepEqual(await state(),{...saved,cards:before.cards,history:before.history});
  console.log('Chromium: progress restoration and invalid backup rejection passed');
  const migration=await page.evaluate(async()=>{

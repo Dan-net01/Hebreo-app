@@ -11,7 +11,7 @@ export function openPersonalCardStore(factory=globalThis.indexedDB){
 const roles=new Set(['image','hebrew','spanish','example']);
 export function personalCardKey(date,hebrew){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||typeof hebrew!=='string'||!hebrew.trim())throw Error('Carta inválida');
- return date+'|'+encodeURIComponent(hebrew.normalize('NFC'));
+ return date+'|'+encodeURIComponent(hebrew.normalize('NFC').replace(/[\u0591-\u05bd\u05bf-\u05c7]/g,'').trim());
 }
 export function validatePersonalMedia(role,blob){
  if(!roles.has(role)||!(blob instanceof Blob)||blob.size===0||blob.size>10*1024*1024)throw Error('Archivo inválido');
@@ -40,5 +40,22 @@ export async function savePersonalMedia({key,role,blob,expectedVersion=0},factor
    store.put(next,key);
   };
   tx.oncomplete=()=>resolve(next);tx.onabort=()=>reject(problem??tx.error??Error('No se guardó'));
+ })}finally{db.close()}
+}
+
+export async function restorePersonalMedia({key,expectedVersion,targetVersion},factory){
+ if(typeof key!=='string'||!key||!Number.isSafeInteger(expectedVersion)||!Number.isSafeInteger(targetVersion)||targetVersion<0)throw Error('Versión inválida');
+ const db=await openPersonalCardStore(factory);
+ try{return await new Promise((resolve,reject)=>{
+  const tx=db.transaction('cards','readwrite'),store=tx.objectStore('cards'),req=store.get(key);
+  let next,problem;
+  req.onsuccess=()=>{
+   const old=req.result;
+   const target=old?.history.find(v=>v.version===targetVersion);
+   if(!old||old.version!==expectedVersion||!target){problem=Error('Versión no disponible');tx.abort();return}
+   next={version:old.version+1,media:{...target.media},history:[...old.history,{version:old.version,media:old.media}].slice(-5)};
+   store.put(next,key);
+  };
+  tx.oncomplete=()=>resolve(next);tx.onabort=()=>reject(problem??tx.error??Error('No se restauró'));
  })}finally{db.close()}
 }

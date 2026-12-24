@@ -21,7 +21,7 @@ const payload=JSON.stringify({schema:1,lessons:[{date,title:'Prueba local',words
 const signature=sign(null,Buffer.from('HebreoAlef/sync/v1\n'+payload),privateKey).toString('base64');
 const browser=await chromium.launch();
 try{
- const page=await browser.newPage();
+ let page=await browser.newPage();
  page.setDefaultTimeout(15000);
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -29,20 +29,33 @@ try{
  await page.goto(url);
  await page.waitForSelector('#syncUpdatesButton:disabled');
  assert.match(await page.innerText('#syncUpdatesStatus'),/clave pública/);
+ await page.close();
+ page=await browser.newPage();
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')console.log(m.text())});
  let mode='tampered',downloads=0;
  await page.route('**/publication-config.js',r=>r.fulfill({contentType:'text/javascript',body:'export const PUBLICATION_KEY='+JSON.stringify(key)}));
- await page.route('https://**/*',async r=>{
-  const path=new URL(r.request().url()).pathname;
-  const headers={'access-control-allow-origin':'*'};
-  if(path.endsWith('/heads/main'))return r.fulfill({headers,json:{object:{type:'commit',sha}}});
-  if(path.endsWith('/contents/releases'))return r.fulfill({headers,json:[{type:'file',name:date+'.json',path:'releases/'+date+'.json'}]});
-  if(path.endsWith(date+'.json'))return r.fulfill({headers,json:{payload:mode==='tampered'?payload+' ':payload,signature}});
-  if(!files.has(path))return r.abort();
+ await page.exposeFunction('fixture',url=>{
+  const path=new URL(url).pathname;
+  if(path.endsWith('/heads/main'))return {json:{object:{type:'commit',sha}}};
+  if(path.endsWith('/contents/releases'))return {json:[{type:'file',name:date+'.json',path:'releases/'+date+'.json'}]};
+  if(path.endsWith(date+'.json'))return {json:{payload:mode==='tampered'?payload+' ':payload,signature}};
+  if(!files.has(path))throw Error(path);
   downloads++;
-  return r.fulfill({headers,body:mode==='broken'&&path.endsWith('/80.mp3')?Buffer.from('bad'):files.get(path)});
+  return {bytes:[...(mode==='broken'&&path.endsWith('/80.mp3')?Buffer.from('bad'):files.get(path))]};
  });
- await page.reload();
- const status=async pattern=>page.waitForFunction(re=>new RegExp(re).test(document.querySelector('#syncUpdatesStatus')?.textContent),pattern);
+ await page.addInitScript(()=>{
+  window.fetch=async(url,options)=>{
+   if(options.credentials!=='omit'||options.redirect!=='error')throw Error('Unsafe fetch');
+   const result=await window.fixture(url);
+   return new Response(result.bytes?new Uint8Array(result.bytes):JSON.stringify(result.json));
+  };
+ });
+ await page.goto(url);
+ const status=async pattern=>{
+  try{await page.waitForFunction(re=>new RegExp(re).test(document.querySelector('#syncUpdatesStatus')?.textContent),pattern,{timeout:10000})}
+  catch(e){console.log('Actual status',await page.locator('#app').innerText().then(t=>t.slice(0,450)),errors);throw e}
+ };
  await status('Untrusted release');
  assert.equal(downloads,0);
  const count=()=>page.evaluate(()=>allCards().length);

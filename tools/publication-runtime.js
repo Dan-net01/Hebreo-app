@@ -30,17 +30,19 @@ function models(){
   return [name,id];
  }));
 }
-function createPublicationRuntime({env=process.env,allowPaid=false,requestLimit=0,alignment,splitDaily,localTranscribe}={}){
+function createPublicationRuntime({env=process.env,allowPaid=false,requestLimit=0,upperBound,alignment,splitDaily,localTranscribe}={}){
  if(env.GITHUB_REPOSITORY!=='Dan-net01/Hebreo-app'||env.GITHUB_REF!=='refs/heads/main'||!env.GITHUB_TOKEN||!/^[a-f0-9]{40}$/.test(env.GITHUB_SHA||''))throw Error('Expected main checkout and GitHub token');
  const {publicKey,context}=signingContext(env);
  const {readRuntimeConfig}=require('./runtime-preflight');
  const readiness=readRuntimeConfig({...env,...config.PRODUCER,...config.REVIEWER});
  if(!readiness.ready)throw Error([...readiness.missing,...readiness.issues].join(', '));
+ const {withBudget}=require('./monthly-budget');
+ const fetchImpl=withBudget({file:env.HEBREO_SHARED_BUDGET_DB,upperBound,send:globalThis.fetch});
  const {configureLiveBackend}=require('./live-backend');
  const {loadHistoricalCatalog}=require('./historical-catalog');
  const loadHistory=()=>loadHistoricalCatalog(root);
  const expectedHead=env.GITHUB_SHA;
- return configureLiveBackend({allowPaid,requestLimit,alignment,splitDaily,localTranscribe,models:models(),
+ return configureLiveBackend({allowPaid,requestLimit,fetchImpl,alignment,splitDaily,localTranscribe,models:models(),
   producerKey:env.HEBREO_PRODUCER_OPENAI_KEY,reviewerKey:env.HEBREO_REVIEWER_OPENAI_KEY,
   directory:env.HEBREO_DRAFT_DIRECTORY,loadHistory,
   github:{repository:env.GITHUB_REPOSITORY,token:env.GITHUB_TOKEN,publicKey},

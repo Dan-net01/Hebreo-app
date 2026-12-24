@@ -1,0 +1,26 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {mkdtempSync,rmSync}=require('node:fs');
+const {join}=require('node:path');
+const {tmpdir}=require('node:os');
+const {withBudget,initializeMonth,LIMIT}=require('./monthly-budget');
+test('combined monthly USD 4 ceiling persists across clients, failures and retries',async t=>{
+ const folder=mkdtempSync(join(tmpdir(),'alef-budget-'));
+ t.after(()=>rmSync(folder,{recursive:true,force:true}));
+ const file=join(folder,'shared.sqlite'),month=new Date().toISOString().slice(0,7);
+ let calls=0;
+ const client=(cost,fail=false)=>withBudget({file,upperBound:()=>cost,send:()=>{calls++;if(fail)throw Error('timeout')}});
+ assert.equal(LIMIT,4000000);
+ assert.throws(()=>withBudget({file,send:()=>{}}));
+ await assert.rejects(client(1)('review',{}),/unverified/);
+ initializeMonth(file,month,LIMIT-100);
+ assert.throws(()=>initializeMonth(file,month,0));
+ for(const v of [0,-1,0.5,NaN,undefined,LIMIT+1])await assert.rejects(client(v)('media',{}));
+ assert.equal(calls,0);
+ await assert.rejects(client(40,true)('media',{}),/timeout/);
+ const results=await Promise.allSettled([client(60)('review',{}),client(60)('media',{})]);
+ assert.equal(results.filter(x=>x.status==='fulfilled').length,1);
+ await assert.rejects(client(1)('retry',{}),/exhausted/);
+ assert.equal(calls,2);
+});

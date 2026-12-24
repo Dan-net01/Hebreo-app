@@ -300,3 +300,36 @@ test('player stops previous audio and ignores delayed playback on navigation',as
  assert.equal(await next,true);assert.equal(plays,1);assert.equal(audio.src,'blob:new');
  player.close();assert.equal(audio.src,'');assert.ok(pauses>=4);
 });
+
+test('background music restores independent volume after overlapping speech',async()=>{
+ const {createBackgroundMusic}=await import('../js/background-music.js');
+ const audio={volume:1,src:'',pause(){},load(){},removeAttribute(){this.src=''},async play(){}};
+ const music=createBackgroundMusic({audio});
+ assert.equal(audio.volume,.2);
+ const a=music.beginSpeech(),b=music.beginSpeech();
+ assert.equal(audio.volume,.05);
+ a();a();assert.equal(audio.volume,.05);
+ music.setVolume(.8);assert.equal(audio.volume,.2);
+ b();assert.equal(audio.volume,.8);
+ assert.throws(()=>music.setVolume(2),/Invalid volume/);
+ await music.play(new Blob(['fixture'],{type:'audio/wav'}));
+ const url=audio.src;music.close();await assert.rejects(fetch(url));
+});
+test('speech playback restores music on end, error and card change',async()=>{
+ const {createBackgroundMusic}=await import('../js/background-music.js');
+ const {createCardMediaPlayer}=await import('../js/card-media-player.js');
+ const background={volume:1,pause(){},load(){},removeAttribute(){}};
+ const music=createBackgroundMusic({audio:background});
+ const audio=new EventTarget();
+ Object.assign(audio,{src:'',ended:false,error:null,pause(){},load(){},removeAttribute(){this.src=''},async play(){}});
+ const image={removeAttribute(){}};
+ const session={clear(){},select(){},close(){},async load(){return 'blob:fixture'}};
+ const player=createCardMediaPlayer({audio,image,music,session});
+ player.select({date:'2026-12-25',word:'a'});
+ await player.play('hebrew');assert.equal(background.volume,.05);
+ audio.ended=true;audio.dispatchEvent(new Event('ended'));assert.equal(background.volume,.2);
+ audio.ended=false;await player.play('spanish');assert.equal(background.volume,.05);
+ player.select({date:'2026-12-25',word:'b'});assert.equal(background.volume,.2);
+ await player.play('example');audio.error={code:3};audio.dispatchEvent(new Event('error'));assert.equal(background.volume,.2);
+ player.close();music.close();
+});

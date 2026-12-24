@@ -175,3 +175,43 @@ test('invalid or partial legacy state fails closed',async()=>{
  const options={indexedDBImpl:new IDBFactory(),storage:{getItem:()=>'{broken'}};
  await assert.rejects(openMigratedStudy({...options,confirmMigration:true}),/reconciliation/);
 });
+
+test('transport pins revision and rejects unsafe paths and oversized manifest',async()=>{
+ const {createReleaseTransport}=await import('../js/release-transport.js');
+ const commit='a'.repeat(40),calls=[];
+ const transport=createReleaseTransport({commit,fetchImpl:async(url,opts)=>{calls.push({url,opts});return new Response(JSON.stringify({payload:'fixture'}))}});
+ assert.deepEqual(await transport.fetchEnvelope('2026-12-25'),{payload:'fixture'});
+ assert.equal(calls[0].url,'https://raw.githubusercontent.com/Dan-net01/Hebreo-app/'+commit+'/releases/2026-12-25.json');
+ assert.equal(calls[0].opts.credentials,'omit');
+ assert.equal(calls[0].opts.redirect,'error');
+ await assert.rejects(transport.fetchAsset('../private.json'),/Invalid asset path/);
+ assert.equal(calls.length,1);
+ assert.throws(()=>createReleaseTransport({commit:'main'}),/Immutable/);
+ const huge=createReleaseTransport({commit,fetchImpl:async()=>new Response(new Uint8Array(6000001))});
+ await assert.rejects(huge.fetchEnvelope('2026-12-25'),/size limit/);
+});
+test('discovery pins directory lookup and rejects incomplete results',async()=>{
+ const {discoverReleases}=await import('../js/release-discovery.js');
+ const commit='b'.repeat(40),calls=[];
+ const entry=date=>({type:'file',name:date+'.json',path:'releases/'+date+'.json'});
+ const fetchImpl=async url=>{calls.push(url);return Response.json(calls.length===1?{object:{type:'commit',sha:commit}}:[entry('2026-12-26'),entry('2026-12-25')])};
+ assert.deepEqual(await discoverReleases({fetchImpl}),{commit,dates:['2026-12-25','2026-12-26']});
+ assert.ok(calls[1].endsWith('?ref='+commit));
+ let n=0;
+ await assert.rejects(discoverReleases({fetchImpl:async()=>Response.json(++n===1?{object:{type:'commit',sha:commit}}:Array(1000).fill(entry('2026-12-25')))}),/Incomplete/);
+});
+test('coordinator interruption preserves existing state and releases lock',async()=>{
+ const {IDBFactory}=await import('fake-indexeddb');
+ const {initializeReleaseState}=await import('../js/release-storage.js');
+ const {createReleaseCoordinator}=await import('../js/release-coordinator.js');
+ const db=await openReleaseStorage(new IDBFactory());
+ try{
+ await initializeReleaseState(db,raw);
+ const sync=createReleaseCoordinator({db,trustedPublicKey:'fixture',fetchImpl:async()=>{throw Error('offline')}});
+ const pending=sync.synchronize();
+ await assert.rejects(sync.synchronize(),/already in progress/);
+ assert.deepEqual(await pending,{status:'interrupted',installed:[],error:'offline'});
+ assert.equal(await readActiveState(db),raw);
+ assert.equal(sync.busy,false);
+ }finally{db.close()}
+});

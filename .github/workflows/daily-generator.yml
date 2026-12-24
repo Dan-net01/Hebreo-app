@@ -11,6 +11,8 @@ on:
       - 'tools/experimental-production*'
       - 'tools/experimental-review*'
       - 'tools/local-transcription*'
+      - 'tools/approved-review-cache*'
+      - 'tools/review-cache-storage.js'
       - 'tools/experimental-publisher.js'
       - 'tools/linguistic-consensus.js'
       - 'tools/openai-media-provider.js'
@@ -32,4 +34,4 @@ jobs:
         with:
           node-version: '22'
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - run: node --test tools/daily-lesson-generator.test.js tools/historical-catalog.test.js tools/daily-candidate-pipeline.test.js tools/daily-audio-assembler.test.js tools/daily-media-generator.test.js tools/experimental-production.test.js tools/experimental-review.test.js tools/local-transcription.test.js
+      - run: node --test tools/daily-lesson-generator.test.js tools/historical-catalog.test.js tools/daily-candidate-pipeline.test.js tools/daily-audio-assembler.test.js tools/daily-media-generator.test.js tools/experimental-production.test.js tools/experimental-review.test.js tools/local-transcription.test.js tools/approved-review-cache.test.js

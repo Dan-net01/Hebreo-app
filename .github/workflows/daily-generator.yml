@@ -4,6 +4,10 @@ on:
     paths:
       - 'tools/daily-lesson-generator*'
       - 'tools/validate-lesson.js'
+      - 'tools/historical-catalog*'
+      - 'js/lessons.js'
+      - 'updates/lessons.json'
+      - 'releases/**'
       - '.github/workflows/daily-generator.yml'
   workflow_dispatch:
 permissions:
@@ -16,4 +20,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tools/daily-lesson-generator.test.js
+      - run: node --test tools/daily-lesson-generator.test.js tools/historical-catalog.test.js

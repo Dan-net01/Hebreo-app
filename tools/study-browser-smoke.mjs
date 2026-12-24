@@ -83,7 +83,7 @@ try{
  assert.deepEqual(JSON.parse(await readFile(await downloaded.path(),'utf8')),saved);
  // Exercise the actual backup UI with a committed state.
  await page.evaluate(()=>manage());
- const input=page.locator('input[type="file"]');
+ const input=page.locator('#app input[onchange="restoreData(event)"]');
  const restored={...saved,cards:before.cards,history:before.history};
  const confirmation=page.waitForEvent('dialog');
  const upload=input.setInputFiles({name:'backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(restored))});
@@ -93,7 +93,7 @@ try{
  await page.evaluate(()=>manage());
  const bad={...restored,cards:{...restored.cards,unknown:structuredClone(Object.values(saved.cards)[0])}};
  const rejection=page.waitForEvent('dialog');
- const badUpload=page.locator('input[type="file"]').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
+ const badUpload=page.locator('#app input[onchange="restoreData(event)"]').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(bad))});
  const warning=await rejection;assert.match(warning.message(),/Restauración rechazada/);await warning.accept();await badUpload;
  await page.locator('button[onclick="start(\'all\')"]').waitFor();
  assert.deepEqual(await state(),{...saved,cards:before.cards,history:before.history});

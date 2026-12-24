@@ -46,3 +46,21 @@ test('release transaction rolls back all writes on duplicate media',async()=>{
  assert.equal(await readActiveState(db),next);
  }finally{db.close();}
 });
+
+test('signed release rejects tampering and corrupt media',async()=>{
+ const {generateKeyPairSync,sign,createHash}=await import('node:crypto');
+ const {stageSignedRelease}=await import('../js/signed-release.js');
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const trustedPublicKey=publicKey.export({type:'spki',format:'der'}).toString('base64');
+ const bytes=new Uint8Array([1,2,3]);
+ const sha256=createHash('sha256').update(bytes).digest('hex');
+ const payload=JSON.stringify({schema:1,lessons:[{date:'2026-12-25',words:Array(20).fill(['test'])}],assets:Array.from({length:81},(_,i)=>({path:'content/2026-12-25/a'+i+'.mp3',bytes:3,sha256}))});
+ const envelope={payload,signature:sign(null,Buffer.from('HebreoAlef/sync/v1\\n'.replace('\\n','\n')+payload),privateKey).toString('base64')};
+ let reads=0;
+ const fetchAsset=async()=>{reads++;return bytes.slice().buffer};
+ const input={envelope,trustedPublicKey,fetchAsset};
+ await assert.rejects(stageSignedRelease({...input,envelope:{...envelope,payload:payload+' '}}),/Untrusted/);
+ assert.equal(reads,0);
+ await assert.rejects(stageSignedRelease({...input,fetchAsset:async()=>new Uint8Array([1,2,4]).buffer}),/integrity/);
+ assert.equal((await stageSignedRelease(input)).media.length,81);
+});

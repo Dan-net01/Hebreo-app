@@ -11,7 +11,7 @@ test('durable, fail closed, atomic, no refunds on error',async()=>{
   }
   return Response.json(file);
  };
- const db=()=>ledger(env,api),call=()=>db().guard(()=>500000,()=>{sent++;throw Error('network')})('test',{});
+ const db=()=>ledger(env,api),call=()=>db().guard(()=>490000,()=>{sent++;throw Error('network')})('test',{});
  await db().open(true);await assert.rejects(call(),/Unverified/);
  await assert.rejects(db().open(true),/409/);
  env.HEBREO_BUDGET_OPENING=new Date().toISOString().slice(0,7)+'=3.5';
@@ -35,7 +35,9 @@ test('encrypted opening is month-bound, immutable and shared after restart',asyn
  await assert.rejects(db().open(false,seal(5,'2000-01')));
  await assert.rejects(db().open(false,seal(4000001)));
  const sealed=seal(200000);
+
  await db().open(false,sealed);
+ await assert.rejects(db().guard(()=>3790001,async()=>{})("test",{}),/exhausted/);
  await db().guard(()=>100000,async()=>{})('test',{});
  await db().open(false,sealed);
  assert.equal(await db().check(sealed),null);

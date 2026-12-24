@@ -2,6 +2,7 @@
 const {randomBytes,hkdfSync,createCipheriv,createDecipheriv,createPrivateKey}=require('node:crypto');
 const {generateKeyPairSync,createPublicKey,privateDecrypt}=require('node:crypto');
 const {LIMIT}=require('./monthly-budget');
+const ROUNDING_BUFFER=10000; // One cent for dashboard rounding, never billed.
 const month=()=>new Date().toISOString().slice(0,7);
 function ledger(env=process.env,request=fetch){
  if(env.GITHUB_REPOSITORY!=='Dan-net01/Hebreo-app'||env.GITHUB_REF!=='refs/heads/main'||!env.GITHUB_TOKEN)throw Error('Trusted main required');
@@ -74,7 +75,7 @@ function ledger(env=process.env,request=fetch){
   return async(url,init)=>{
    const cost=await upperBound(url,init.body);
    const {sha,data}=await read(),m=month(),row=data.months[m];
-   if(!Number.isSafeInteger(cost)||cost<1||!Number.isSafeInteger(row?.opening)||row.opening<0||!Number.isSafeInteger(row.reserved)||row.reserved<0||row.opening+row.reserved+cost>LIMIT)throw Error('Unverified or exhausted monthly budget');
+   if(!Number.isSafeInteger(cost)||cost<1||!Number.isSafeInteger(row?.opening)||row.opening<0||!Number.isSafeInteger(row.reserved)||row.reserved<0||row.opening+row.reserved+cost>LIMIT-ROUNDING_BUFFER)throw Error('Unverified or exhausted monthly budget');
    row.reserved+=cost;
    await save(data,sha);
    if(month()!==m)throw Error('Month changed');

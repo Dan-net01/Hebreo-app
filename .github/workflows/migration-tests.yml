@@ -18,6 +18,7 @@ on:
       - 'js/verified-card-media.js'
       - 'js/card-media-session.js'
       - 'js/card-media-player.js'
+      - 'js/background-music.js'
       - 'tools/migration-browser.test.mjs'
   workflow_dispatch:
 permissions:
@@ -35,7 +36,7 @@ jobs:
           node-version: '22'
       - run: |
           mkdir -p /tmp/hebreo-migration/js /tmp/hebreo-migration/tools
-          cp js/{legacy-migration,release-storage,verified-state,signed-release,release-install,study-session,migration-authority,migration-cutover,release-transport,release-discovery,release-sync,release-coordinator,verified-card-media,card-media-session,card-media-player}.js /tmp/hebreo-migration/js/
+          cp js/{legacy-migration,release-storage,verified-state,signed-release,release-install,study-session,migration-authority,migration-cutover,release-transport,release-discovery,release-sync,release-coordinator,verified-card-media,card-media-session,card-media-player,background-music}.js /tmp/hebreo-migration/js/
           cp tools/migration-browser.test.mjs /tmp/hebreo-migration/tools/
           cd /tmp/hebreo-migration
           printf '{"type":"module","private":true}' > package.json

@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "productionApproved": false,
+  "sources": [
+    {
+      "id": "kaikki",
+      "url": "https://kaikki.org/dictionary/Hebrew/",
+      "family": "wiktionary",
+      "roles": [
+        "meaning"
+      ],
+      "status": "coverage-unverified"
+    },
+    {
+      "id": "academy",
+      "url": "https://hebrew-academy.org.il/",
+      "family": "academy",
+      "roles": [
+        "meaning",
+        "orthography"
+      ],
+      "status": "manual-reference-only"
+    },
+    {
+      "id": "unimorph",
+      "url": "https://github.com/unimorph/heb",
+      "family": "unimorph",
+      "roles": [
+        "morphology"
+      ],
+      "status": "license-and-coverage-pending"
+    },
+    {
+      "id": "dicta-wordlist",
+      "url": "https://huggingface.co/datasets/dicta-il/wordlist",
+      "family": "dicta",
+      "roles": [
+        "lemma",
+        "morphology"
+      ],
+      "status": "license-and-coverage-pending"
+    },
+    {
+      "id": "dicta-nakdan",
+      "url": "https://dicta.org.il/",
+      "family": "dicta",
+      "roles": [
+        "niqqud"
+      ],
+      "status": "experimental"
+    },
+    {
+      "id": "sefaria",
+      "url": "https://www.sefaria.org/",
+      "family": "historical-lexica",
+      "roles": [
+        "historical-reference"
+      ],
+      "status": "not-modern-meaning-authority"
+    }
+  ],
+  "policy": {
+    "minimumIndependentMeaningFamilies": 2,
+    "requireDirectSpanishEvidence": true,
+    "missingEvidence": "block",
+    "conflictingEvidence": "block",
+    "requireLicenseReview": true,
+    "requirePinnedVersion": true,
+    "requireContextualReview": true,
+    "allowPaid": false
+  }
+}

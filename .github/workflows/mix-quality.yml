@@ -16,5 +16,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: ffmpeg -version
       - run: node --experimental-default-type=module --test tools/mix-quality.test.mjs tools/review-mixed-audio.test.mjs tools/ffmpeg-mix.test.mjs

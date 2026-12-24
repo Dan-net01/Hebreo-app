@@ -3,7 +3,8 @@ const {createOpenAIVisualReviewer}=require('./openai-visual');
 const {createOpenAIAudioTranscription}=require('./openai-audio-transcription');
 const {createOpenAIAcousticInspector}=require('./openai-acoustic-inspector');
 const {createOpenAILinguisticReviewer}=require('./openai-linguistic');
-function configureExperimentalReviewProviders({allowPaid=false,reviewerKey,producerKey,linguisticModel,visionModel,transcriptionModel,acousticModel,alignDaily,inspectDailyAcoustics,localTranscribe,fetchImpl=globalThis.fetch,maxRequests=0}={}){
+const {createApprovedReviewCache}=require('./approved-review-cache');
+function configureExperimentalReviewProviders({allowPaid=false,reviewerKey,producerKey,linguisticModel,visionModel,transcriptionModel,acousticModel,alignDaily,inspectDailyAcoustics,localTranscribe,cache,fetchImpl=globalThis.fetch,maxRequests=0}={}){
  if(allowPaid!==true)throw Error('Explicit paid execution approval required');
  if(!reviewerKey?.trim()||!producerKey?.trim()||reviewerKey===producerKey)throw Error('Separate credentials required');
  if(!Number.isSafeInteger(maxRequests)||maxRequests<1||maxRequests>200)throw Error('Explicit request limit required');
@@ -16,6 +17,9 @@ function configureExperimentalReviewProviders({allowPaid=false,reviewerKey,produ
   return fetchImpl(...args);
  };
  const common={apiKey:reviewerKey,fetchImpl:boundedFetch};
- return {linguistic:createOpenAILinguisticReviewer({...common,model:linguisticModel}),visual:createOpenAIVisualReviewer({...common,model:visionModel}),transcribe:localTranscribe||createOpenAIAudioTranscription({...common,model:transcriptionModel}),inspectAcoustics:createOpenAIAcousticInspector({...common,model:acousticModel}),alignDaily,inspectDailyAcoustics};
+ const linguistic=createOpenAILinguisticReviewer({...common,model:linguisticModel}),visual=createOpenAIVisualReviewer({...common,model:visionModel});
+ const wrap=(evaluate,scope,model,criteria)=>cache?createApprovedReviewCache({...cache,version:JSON.stringify([cache.version,model]),scope,criteria})(evaluate):evaluate;
+ if(cache&&(!cache.version||typeof cache.version!=='string'))throw Error('Explicit cache policy version required');
+ return {linguistic:wrap(linguistic,'linguistic',linguisticModel,['translation','niqqud','grammar','example','level']),visual:wrap(visual,'visual',visionModel,['image']),transcribe:localTranscribe||createOpenAIAudioTranscription({...common,model:transcriptionModel}),inspectAcoustics:createOpenAIAcousticInspector({...common,model:acousticModel}),alignDaily,inspectDailyAcoustics};
 }
 module.exports={configureExperimentalReviewProviders};

@@ -1,0 +1,31 @@
+name: Migration regression
+on:
+  push:
+    paths:
+      - '.github/workflows/migration-tests.yml'
+      - 'js/legacy-migration.js'
+      - 'js/release-storage.js'
+      - 'js/verified-state.js'
+      - 'tools/migration-browser.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir -p /tmp/hebreo-migration/js /tmp/hebreo-migration/tools
+          cp js/{legacy-migration,release-storage,verified-state}.js /tmp/hebreo-migration/js/
+          cp tools/migration-browser.test.mjs /tmp/hebreo-migration/tools/
+          cd /tmp/hebreo-migration
+          printf '{"type":"module","private":true}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund --save-exact fake-indexeddb@6.2.4
+          node --test tools/migration-browser.test.mjs

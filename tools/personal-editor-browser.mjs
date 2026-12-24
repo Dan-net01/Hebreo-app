@@ -104,6 +104,14 @@ try{
  await page.waitForFunction(()=>document.querySelector('.answer:not([hidden])>.word')?.textContent==='brújula de orientación');
  assert.equal(await page.locator('.answer img[src^="blob:"]').count(),0);
  console.log('Chromium: Spanish correction invalidates incompatible image');
+ await menu('Historial de cambios');
+ const historyDialog=page.locator('dialog[open]');
+ page.once('dialog',d=>d.accept());
+ await historyDialog.getByRole('button',{name:'Restaurar versión 4'}).click();
+ await page.getByRole('button',{name:'Mostrar respuesta'}).click();
+ await page.waitForFunction(()=>document.querySelector('.answer:not([hidden])>.word')?.textContent==='brújula');
+ await page.waitForFunction(()=>!!document.querySelector('.answer img[src^="blob:"]'));
+ console.log('Chromium: history restores the earlier manual media and translation');
  page.once('dialog',d=>d.accept());
  await menu('Restaurar original');
  // The action dispatches asynchronously; acceptance follows its confirmation.

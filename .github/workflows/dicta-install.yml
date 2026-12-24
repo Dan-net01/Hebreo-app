@@ -1,0 +1,27 @@
+name: Dicta isolated installation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dicta-install.yml'
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download verified wheels
+        run: |
+          python3.12 -m venv /tmp/dicta-env
+          /tmp/dicta-env/bin/python -m pip download --require-hashes --no-deps --only-binary=:all: -r tools/dicta-requirements.lock -d /tmp/dicta-wheels
+      - name: Install offline and test imports
+        run: |
+          sudo unshare --net -- runuser -u "$(id -un)" -- env -i PATH=/usr/bin:/bin HOME=/tmp HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 /bin/bash -eu -c '
+            /tmp/dicta-env/bin/python -m pip install --no-index --no-deps /tmp/dicta-wheels/*.whl
+            /tmp/dicta-env/bin/python -m pip check
+            /tmp/dicta-env/bin/python -c "import torch, transformers, safetensors; from transformers import BertPreTrainedModel, BertModel, BertTokenizerFast; print(torch.__version__, transformers.__version__, safetensors.__version__)"
+          '

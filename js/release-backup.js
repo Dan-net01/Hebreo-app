@@ -14,7 +14,8 @@ function validateState(raw){
 export async function prepareBackupExport(db,{date,now=new Date()}={}){
  const raw=await readStore(db,date?'backups':'state',date||'active');
  validateState(raw);
- const day=[now.getDate(),now.getMonth()+1].map(n=>String(n).padStart(2,'0')).join('-')+'-'+now.getFullYear();
+ const parts=new Intl.DateTimeFormat('es-AR',{timeZone:'Asia/Jerusalem',day:'2-digit',month:'2-digit',year:'numeric'}).formatToParts(now);
+ const day=['day','month','year'].map(type=>parts.find(p=>p.type===type).value).join('-');
  return {filename:'Copia de seguridad Hebreo Alef '+day+'.json',blob:new Blob([raw],{type:'application/json'})};
 }
 export async function previewRecovery(db,date){

@@ -87,3 +87,34 @@ test('quota exhaustion aborts release without losing existing state',async()=>{
  assert.deepEqual(counts,[0,0]);
  }finally{IDBObjectStore.prototype.add=original;db.close();}
 });
+
+test('installer preserves progress and rejects historical duplicates',async()=>{
+ const {IDBFactory}=await import('fake-indexeddb');
+ const {generateKeyPairSync,sign,createHash}=await import('node:crypto');
+ const {installVerifiedRelease}=await import('../js/release-install.js');
+ const {initializeReleaseState}=await import('../js/release-storage.js');
+ const db=await openReleaseStorage(new IDBFactory());
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const trustedPublicKey=publicKey.export({type:'spki',format:'der'}).toString('base64');
+ const bytes=new Uint8Array([1,2,3]),sha256=createHash('sha256').update(bytes).digest('hex');
+ const words=Array.from('אבגדהוזחטיכלמנסעפצקר', (w,i)=>[w+'ָ','fixture '+i,i<10?'Sustantivo':i<15?'Adjetivo':'Verbo','fixture','fixture','fixture']);
+ const make=(date,words)=>{
+ const assets=words.flatMap((w,i)=>['image','hebrew','spanish','example'].map(role=>({word:w[0],role,path:'content/'+date+'/'+i+'-'+role+(role==='image'?'.png':'.mp3'),bytes:3,sha256})));
+ assets.push({role:'daily',path:'content/'+date+'/daily.mp3',bytes:3,sha256});
+ const payload=JSON.stringify({schema:1,lessons:[{date,title:'Fixture',words}],assets});
+ return {payload,signature:sign(null,Buffer.from('HebreoAlef/sync/v1\n'+payload),privateKey).toString('base64')};
+ };
+ const install=envelope=>installVerifiedRelease({db,envelope,trustedPublicKey,fetchAsset:async()=>bytes.slice().buffer});
+ try{
+ await initializeReleaseState(db,raw);
+ const envelope=make('2026-12-25',words);
+ assert.equal((await install(envelope)).added,1);
+ const after=await readActiveState(db);
+ assert.deepEqual(JSON.parse(after).cards,JSON.parse(raw).cards);
+ assert.deepEqual(JSON.parse(after).history,JSON.parse(raw).history);
+ assert.equal(JSON.parse(after).lessons.length,2);
+ assert.equal((await install(envelope)).added,0);
+ await assert.rejects(install(make('2026-12-26',words)),/Duplicate word/);
+ assert.equal(await readActiveState(db),after);
+ }finally{db.close();}
+});

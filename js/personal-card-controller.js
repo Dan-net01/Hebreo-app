@@ -1,7 +1,7 @@
 import {mountPersonalCardMenu} from './personal-card-menu.js';
 import {openPersonalMediaDialog} from './personal-media-dialog.js';
 import {openPersonalWordDialog} from './personal-word-dialog.js';
-import {personalCardKey,readPersonalCard,restorePersonalMedia} from './personal-card-store.js';
+import {personalCardKey,readPersonalCard,restorePersonalMedia,resetPersonalCard} from './personal-card-store.js';
 export async function mountPersonalCardController({section,date,original,otherWords,onSaved}){
  if(typeof onSaved!=='function')throw Error('Se requiere actualización de carta');
  const key=personalCardKey(date,original[0]);
@@ -27,5 +27,10 @@ export async function mountPersonalCardController({section,date,original,otherWo
   }
   const cancel=document.createElement('button');cancel.textContent='Cancelar';cancel.onclick=()=>dialog.close();dialog.append(cancel);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();
  };
- return mountPersonalCardMenu(section,{correct:()=>openPersonalWordDialog({key,original,otherWords,onSaved:saved}),image:()=>media('image'),record:chooseAudio,audio:chooseAudio,history});
+ return mountPersonalCardMenu(section,{correct:()=>openPersonalWordDialog({key,original,otherWords,onSaved:saved}),image:()=>media('image'),record:chooseAudio,audio:chooseAudio,history,restore:async()=>{
+  const row=await readPersonalCard(key);
+  if(!row){alert('La carta conserva su contenido original');return}
+  if(!confirm('¿Restaurar palabra, imagen y audios originales? Tus cambios quedarán en el historial.'))return;
+  await saved(await resetPersonalCard({key,expectedVersion:row.version}));
+ }});
 }

@@ -110,6 +110,17 @@ test('installer preserves progress and rejects historical duplicates',async()=>{
  const envelope=make('2026-12-25',words);
  assert.equal((await install(envelope)).added,1);
  const after=await readActiveState(db);
+ const {readVerifiedCardMedia}=await import('../js/verified-card-media.js');
+ const read=()=>readVerifiedCardMedia({db,trustedPublicKey,date:'2026-12-25',word:words[0][0],role:'image'});
+ assert.deepEqual(new Uint8Array(await (await read()).arrayBuffer()),bytes);
+ const changed=JSON.parse(after);delete changed.releaseManifests;
+ await assert.rejects(async()=>saveStudyState(db,after,JSON.stringify(changed)),/Protected release state/);
+ await new Promise((resolve,reject)=>{
+ const tx=db.transaction('media','readwrite');
+ tx.objectStore('media').put(new Uint8Array([9,9,9]).buffer,'content/2026-12-25/0-image.png');
+ tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+ });
+ await assert.rejects(read(),/Stored media integrity mismatch/);
  assert.deepEqual(JSON.parse(after).cards,JSON.parse(raw).cards);
  assert.deepEqual(JSON.parse(after).history,JSON.parse(raw).history);
  assert.equal(JSON.parse(after).lessons.length,2);

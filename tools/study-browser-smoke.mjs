@@ -32,6 +32,27 @@ try{
  await page.waitForFunction(()=>!document.getElementById('app').inert);
  assert.deepEqual(await state(),before);
  }
+ // Inject a real IndexedDB transaction abort before the write can commit.
+ await page.evaluate(()=>{
+ const original=IDBObjectStore.prototype.put;
+ IDBObjectStore.prototype.put=function(...args){
+ if(this.name==='state'){IDBObjectStore.prototype.put=original;this.transaction.abort();throw new DOMException('Injected failure','AbortError')}
+ return original.apply(this,args);
+ };
+ });
+ const dialog=page.waitForEvent('dialog');
+ const failedClick=page.locator('button[onclick="rate(3)"]').click();
+ const alert=await dialog;assert.match(alert.message(),/Repaso no confirmado/);await alert.accept();await failedClick;
+ await page.waitForFunction(()=>!document.getElementById('app').inert);
+ assert.deepEqual(await state(),before);
+ await page.locator('button[onclick="rate(3)"]').waitFor();
+ // Two synchronous clicks must result in exactly one rating.
+ await page.evaluate(()=>{const button=document.querySelector('button[onclick="rate(3)"]');button.click();button.click()});
+ await page.waitForFunction(()=>!document.getElementById('app').inert);
+ assert.equal((await state()).history.length,before.history.length+1);
+ await page.locator('button[onclick="undoLast()"]').click();
+ await page.waitForFunction(()=>!document.getElementById('app').inert);
+ assert.deepEqual(await state(),before);
  await page.locator('button[onclick="rate(4)"]').click();
  await page.waitForFunction(()=>!document.getElementById('app').inert);
  const saved=await state();

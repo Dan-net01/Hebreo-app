@@ -137,3 +137,41 @@ test('study session confirms persistence and blocks simultaneous mutations',asyn
  assert.equal(session.busy,false);
  }finally{db.close();}
 });
+
+test('cutover requires consent and preserves newer progress on reopen',async()=>{
+ const {IDBFactory}=await import('fake-indexeddb');
+ const {openMigratedStudy}=await import('../js/migration-cutover.js');
+ const indexedDBImpl=new IDBFactory();
+ let source=raw;
+ const options={indexedDBImpl,storage:{getItem:()=>source}};
+ await assert.rejects(openMigratedStudy(options),/confirmation/);
+ let opened=await openMigratedStudy({...options,confirmMigration:true});
+ try{
+ assert.deepEqual(opened.state,JSON.parse(raw));
+ opened.state.cards.a.reps++;
+ await saveStudyState(opened.db,raw,JSON.stringify(opened.state));
+ }finally{opened.db.close()}
+ opened=await openMigratedStudy(options);
+ try{assert.equal(opened.state.cards.a.reps,8)}finally{opened.db.close()}
+ source=JSON.stringify({...JSON.parse(raw),history:[]});
+ await assert.rejects(openMigratedStudy(options),/reconciliation/);
+});
+test('fresh installation retains baseline and rejects unexpected legacy source',async()=>{
+ const {IDBFactory}=await import('fake-indexeddb');
+ const {openMigratedStudy}=await import('../js/migration-cutover.js');
+ let source=null;
+ const options={indexedDBImpl:new IDBFactory(),storage:{getItem:()=>source}};
+ const initialState=JSON.stringify({version:1,lessons:[],cards:{},history:[]});
+ let opened=await openMigratedStudy({...options,initialState});
+ try{assert.equal(await readActiveState(opened.db),initialState)}finally{opened.db.close()}
+ opened=await openMigratedStudy(options);
+ opened.db.close();
+ source=raw;
+ await assert.rejects(openMigratedStudy(options),/reconciliation/);
+});
+test('invalid or partial legacy state fails closed',async()=>{
+ const {IDBFactory}=await import('fake-indexeddb');
+ const {openMigratedStudy}=await import('../js/migration-cutover.js');
+ const options={indexedDBImpl:new IDBFactory(),storage:{getItem:()=>'{broken'}};
+ await assert.rejects(openMigratedStudy({...options,confirmMigration:true}),/reconciliation/);
+});

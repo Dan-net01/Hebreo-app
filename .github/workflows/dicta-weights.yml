@@ -1,0 +1,42 @@
+name: Dicta weights integrity
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/dicta-weights.yml'
+permissions:
+  contents: read
+jobs:
+  weights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify complete weight stream
+        run: |
+          python3 - <<'PY'
+          import urllib.request, hashlib, json, struct
+          url='https://huggingface.co/dicta-il/dictabert-large-char-menaked/resolve/d311fbf7c403e50b040440e4859ac78064d025d0/model.safetensors'
+          expected=1222010788
+          digest='c2927643c61f408c7d5ff1652b605b322ed896fa07ded344bd508a02b76bf50e'
+          h=hashlib.sha256()
+          count=0
+          with urllib.request.urlopen(url,timeout=60) as r:
+              prefix=r.read(8)
+              if len(prefix)!=8: raise ValueError('Missing header')
+              n=struct.unpack('<Q',prefix)[0]
+              if not 0<n<=10000000: raise ValueError('Invalid header length')
+              header=r.read(n)
+              if len(header)!=n: raise ValueError('Truncated header')
+              tensors=json.loads(header)
+              if not isinstance(tensors,dict): raise ValueError('Invalid header')
+              h.update(prefix+header)
+              count=8+n
+              while True:
+                  chunk=r.read(1024*1024)
+                  if not chunk: break
+                  count+=len(chunk)
+                  if count>expected: raise ValueError('Oversized weights')
+                  h.update(chunk)
+          if count!=expected or h.hexdigest()!=digest: raise ValueError('Weight integrity mismatch')
+          print(json.dumps({'verifiedBytes':count,'sha256':h.hexdigest(),'headerEntries':len(tensors)}))
+          PY

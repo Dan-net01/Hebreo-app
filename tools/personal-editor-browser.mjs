@@ -54,7 +54,7 @@ try{
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
  await menu('Cambiar imagen');
  const png=Buffer.from(await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;canvas.getContext('2d').fillRect(0,0,4,4);return atob(canvas.toDataURL('image/png').split(',')[1]).split('').map(c=>c.charCodeAt(0))}));
- await page.locator('dialog[open] input[type=file]').setInputFiles({name:'image.png',mimeType:'image/png',buffer:png});
+ await page.locator('dialog[open] input[type=file]:not([capture])').setInputFiles({name:'image.png',mimeType:'image/png',buffer:png});
  await page.locator('dialog button').filter({hasText:'Confirmar y guardar'}).waitFor();
  try{await page.waitForFunction(()=>{const button=[...document.querySelectorAll('dialog[open] button')].find(x=>x.textContent.includes('Confirmar y guardar'));return button&&!button.disabled},null,{timeout:9000})}
  catch(e){console.error('IMAGE EDITOR STATUS:',await page.locator('dialog[open] [role=status]').allTextContents());throw e}
@@ -63,7 +63,7 @@ try{
  console.log('Chromium: imported image saved');
  await menu('Reemplazar audio');
  await page.getByRole('button',{name:'Palabra hebrea'}).click();
- await page.locator('dialog[open] input[type=file]').setInputFiles({name:'speech.wav',mimeType:'audio/wav',buffer:wave()});
+ await page.locator('dialog[open] input[type=file]:not([capture])').setInputFiles({name:'speech.wav',mimeType:'audio/wav',buffer:wave()});
  await page.waitForFunction(()=>[...document.querySelectorAll('dialog button')].some(x=>x.textContent.includes('Confirmar y guardar')&&!x.disabled),{timeout:20000});
  await page.getByRole('button',{name:'Confirmar y guardar'}).click();
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();

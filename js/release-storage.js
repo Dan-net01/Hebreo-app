@@ -38,3 +38,20 @@ export function initializeReleaseState(db,serialized){
   read.onsuccess=()=>{if(read.result===undefined)store.add(serialized,'active');};
  });
 }
+
+ // Repair only bytes authenticated by the caller; preserve the entire active state.
+export function repairVerifiedMedia({db,expectedState,media}){
+ if(typeof expectedState!=='string'||!Array.isArray(media)||media.length!==81)throw Error('Invalid repair');
+ const snapshot=media.map(m=>({path:m.path,bytes:m.bytes.slice(0)}));
+ return new Promise((resolve,reject)=>{
+ const tx=db.transaction(['state','media'],'readwrite'),state=tx.objectStore('state'),assets=tx.objectStore('media');
+ let reason;
+ tx.oncomplete=()=>resolve({repaired:snapshot.length});
+ tx.onabort=()=>reject(reason||tx.error||Error('Repair rolled back'));
+ const read=state.get('active');
+ read.onsuccess=()=>{try{
+ if(read.result!==expectedState)throw Error('State changed during repair');
+ for(const m of snapshot)assets.put(m.bytes,m.path);
+ }catch(e){reason=e;tx.abort()}};
+ });
+}

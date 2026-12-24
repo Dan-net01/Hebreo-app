@@ -1,0 +1,16 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {prepareSync,commitSync}=require('./sync-transaction');
+const db=()=>({version:1,lessons:[{date:'2026-12-01',title:'Old',words:[['אָב','padre']]}],cards:{id:{reps:7}},history:[{id:'id'}]});
+const lesson=()=>({date:'2026-12-02',title:'New',words:Array.from({length:20},(_,i)=>['בַ'+String.fromCharCode(0x05d0+i),'gloss'+i,i<10?'Sustantivo':i<15?'Adjetivo':'Verbo','trans','example','translation'])});
+const payload=(...lessons)=>({schema:1,lessons});
+test('append preserves progress and original state',()=>{const d=db(),before=structuredClone(d),r=prepareSync(d,payload(lesson()));assert.equal(r.added,1);assert.deepEqual(r.next.cards,d.cards);assert.deepEqual(r.next.history,d.history);assert.deepEqual(d,before)});
+test('identical existing lesson is idempotent',()=>{const d=db();assert.equal(prepareSync(d,payload(d.lessons[0])).added,0)});
+test('changed niqqud rejected',()=>{const d=db(),l=structuredClone(d.lessons[0]);l.words[0][0]='אַב';assert.throws(()=>prepareSync(d,payload(l)),/conflict/)});
+test('historical duplicate rejected',()=>{const l=lesson();l.words[0][0]='אַב';assert.throws(()=>prepareSync(db(),payload(l)),/Duplicate word/)});
+test('internal duplicate rejected',()=>{const l=lesson();l.words[1][0]=l.words[0][0];assert.throws(()=>prepareSync(db(),payload(l)),/Duplicate word/)});
+test('duplicate date rejected',()=>assert.throws(()=>prepareSync(db(),payload(lesson(),lesson())),/Duplicate incoming date/));
+test('wrong counts rejected',()=>{const l=lesson();l.words[0][2]='Verbo';assert.throws(()=>prepareSync(db(),payload(l)),/category counts/)});
+test('missing word rejected',()=>{const l=lesson();l.words.pop();assert.throws(()=>prepareSync(db(),payload(l)))});
+test('failed write leaves input unchanged',()=>{const d=db(),before=structuredClone(d);assert.throws(()=>commitSync(d,payload(lesson()),{getItem:()=>JSON.stringify(d),setItem:()=>{throw Error('quota')}},'key'),/quota/);assert.deepEqual(d,before)});
+test('stale storage blocks write',()=>{let writes=0;assert.throws(()=>commitSync(db(),payload(lesson()),{getItem:()=>null,setItem:()=>writes++},'key'),/changed/);assert.equal(writes,0)});
+test('successful write preserves history',()=>{const d=db();let stored=JSON.stringify(d);const r=commitSync(d,payload(lesson()),{getItem:()=>stored,setItem:(_,v)=>stored=v},'key');assert.deepEqual(JSON.parse(stored),r.next);assert.deepEqual(r.next.history,d.history)});

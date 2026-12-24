@@ -4,7 +4,7 @@ const {createExperimentalReview}=require('./experimental-review');
 const {createExperimentalPublisher}=require('./experimental-publisher');
 const input={date:'2099-02-01',topic:'Fixture',db:{},producer:'producer',reviewer:'reviewer',trust:{producer:'producer'},expectedHead:'a'.repeat(40)};
 test('review blocks malformed staged data before any signatures',async()=>{
- const bad=createExperimentalReview({produce:async()=>({candidate:{lesson:{date:'other'}},historical:[],readAsset:async()=>Buffer.from('x')}),reviewProviders:{}});
+ const bad=createExperimentalReview({produce:async()=>({candidate:{lesson:{date:'other'}},historical:[],readAsset:async()=>Buffer.from('x')}),reviewProviders:{linguistic:async()=>{throw Error('unexpected')},visual:async()=>{throw Error('unexpected')},transcribe:async()=>{throw Error('unexpected')},inspectAcoustics:async()=>{throw Error('unexpected')},alignDaily:async()=>{throw Error('unexpected')},inspectDailyAcoustics:async()=>{throw Error('unexpected')}}});
  await assert.rejects(bad(input),/Invalid staged production/);
 });
 test('review fails closed without independent verification providers',()=>{

@@ -15,7 +15,7 @@ const wave=()=>{
  for(let i=0;i<samples;i++)buf.writeInt16LE(Math.round(9000*Math.sin(2*Math.PI*300*i/rate)),44+i*2);
  return buf;
 };
-const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jg1cAAAAASUVORK5CYII=','base64');
+
 try{
  browser=await chromium.launchPersistentContext(profile,{headless:true,args:['--autoplay-policy=no-user-gesture-required','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
  const page=browser.pages()[0]||await browser.newPage();
@@ -53,9 +53,11 @@ try{
  console.log('Chromium: word replacement and signed catalog protection passed');
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
  await menu('Cambiar imagen');
+ const png=Buffer.from(await page.evaluate(()=>{const canvas=document.createElement('canvas');canvas.width=4;canvas.height=4;canvas.getContext('2d').fillRect(0,0,4,4);return atob(canvas.toDataURL('image/png').split(',')[1]).split('').map(c=>c.charCodeAt(0))}));
  await page.locator('dialog[open] input[type=file]').setInputFiles({name:'image.png',mimeType:'image/png',buffer:png});
  await page.locator('dialog button').filter({hasText:'Confirmar y guardar'}).waitFor();
- await page.waitForFunction(()=>{const button=[...document.querySelectorAll('dialog button')].find(x=>x.textContent.includes('Confirmar y guardar'));return button&&!button.disabled});
+ try{await page.waitForFunction(()=>{const button=[...document.querySelectorAll('dialog[open] button')].find(x=>x.textContent.includes('Confirmar y guardar'));return button&&!button.disabled},null,{timeout:9000})}
+ catch(e){console.error('IMAGE EDITOR STATUS:',await page.locator('dialog[open] [role=status]').allTextContents());throw e}
  await page.getByRole('button',{name:'Confirmar y guardar'}).click();
  await page.getByRole('button',{name:'Opciones de carta'}).waitFor();
  console.log('Chromium: imported image saved');

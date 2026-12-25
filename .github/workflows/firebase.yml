@@ -55,6 +55,7 @@ jobs:
       - name: Build with permanent signing identity
         env:
           FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+          CONFIG_JSON: ${{ secrets.ALEF_GOOGLE_SERVICES_JSON }}
           CONFIG: ${{ secrets.ALEF_GOOGLE_SERVICES_BASE64 }}
           STORE: ${{ secrets.ALEF_STORE_BASE64 }}
           ALEF_STORE: ${{ runner.temp }}/alef.jks
@@ -62,11 +63,16 @@ jobs:
           ALEF_PASSWORD: ${{ secrets.ALEF_PASSWORD }}
           ALEF_KEY_PASSWORD: ${{ secrets.ALEF_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           umask 077
           trap 'rm -f "$ALEF_STORE" android/push/google-services.json' EXIT
-          printf %s "$CONFIG" | base64 -d >android/push/google-services.json
+          if [[ -n "$CONFIG_JSON" ]]; then
+            printf %s "$CONFIG_JSON" >android/push/google-services.json
+          else
+            printf %s "${CONFIG:?Missing Firebase configuration}" | base64 -d >android/push/google-services.json
+          fi
           printf %s "$STORE" | base64 -d >"$ALEF_STORE"
-          unset CONFIG STORE
+          unset CONFIG_JSON CONFIG STORE
           bash android/push/build.sh release
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs android/push/build/outputs/apk/release/*.apk
       - uses: actions/upload-artifact@v4

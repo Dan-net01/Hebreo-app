@@ -25,18 +25,18 @@ jobs:
         env:
           FCM_PROJECT: alef-test
         run: |
-          echo '{"project_info":{"project_number":"123456789012","project_id":"alef-test"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"app.alef.study"}},"api_key":[{"current_key":"test-only"}]}]}' >android/push/google-services.json
+          echo '{"project_info":{"project_number":"123456789012","project_id":"alef-test"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"app.alef.study"}},"api_key":[{"current_key":"A00000000000000000000000000000000000000"}]}]}' >android/push/google-services.json
           bash android/push/build.sh
-      - name: Prepare periodic fallback smoke test
+      - name: Prepare Android smoke tests
         run: |
-          cp android/push/build/outputs/apk/debug/push-debug.apk Hebreo-Alef.apk || cp "$(find android/push/build/outputs/apk/debug -name '*.apk' -print -quit)" Hebreo-Alef.apk
+          cp "$(find android/push/build/outputs/apk/debug -name '*.apk' -print -quit)" Hebreo-Alef.apk
           sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
-          script: bash android/test.sh
+          script: bash android/push/test.sh
   signed:
     needs: verify
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.FCM_PROJECT != ''

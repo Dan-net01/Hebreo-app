@@ -1,0 +1,18 @@
+# Avisos de publicación para Hebreo Alef
+
+El flujo de publicación conserva la revisión independiente. Tanto autopublish.yml como catalog.yml emiten un aviso solo cuando GitHub confirma la escritura de un catálogo firmado con entradas nuevas. Si FCM_PROJECT está vacío, se conserva la publicación sin avisos. Un fallo posterior del envío queda visible en Actions. El catálogo sigue disponible y el trabajo periódico 42 recupera actualizaciones. Repetir la publicación con un catálogo idéntico no reenvía el mensaje.
+
+## Configuración de producción
+
+1. En Firebase registrá la aplicación Android app.alef.study. Habilitá Firebase Cloud Messaging API v1. El proyecto debe coincidir con el de google-services.json. No guardes este archivo en Git.
+2. En Google Cloud creá una cuenta de servicio dedicada con permiso cloudmessaging.messages.create en ese proyecto. Configurá Workload Identity Federation para GitHub con https://token.actions.githubusercontent.com. Restringí el proveedor al ID de repositorio 1508926744, al ID de propietario 156137644, a refs/heads/main y únicamente a las rutas de autopublish.yml y catalog.yml de este repositorio mediante assertion.workflow_ref. Permití roles/iam.workloadIdentityUser sobre esa cuenta solo al principal de ese repositorio. No crees una clave JSON de servicio.
+3. En Settings → Secrets and variables → Actions, configurá las variables FCM_PROVIDER (ruta completa del proveedor), FCM_ACCOUNT (correo de la cuenta) y por último FCM_PROJECT (ID de proyecto).
+4. Para generar el APK con firma estable, configurá los secretos ALEF_GOOGLE_SERVICES_BASE64 y ALEF_STORE_BASE64 con el contenido Base64 de google-services.json y del almacén de firma. ALEF_ALIAS, ALEF_PASSWORD y ALEF_KEY_PASSWORD corresponden al alias y las contraseñas del almacén y la clave. Mantené una copia privada del almacén. No uses las claves de firma del catálogo para firmar la aplicación.
+5. Una vez integrado en main, ejecutá Android Firebase manualmente. El artefacto Alef-Firebase es el APK firmado. Pixel APK sigue siendo la compilación anterior sin FCM. El APK de prueba de Firebase usa datos ficticios y no se distribuye.
+
+## Prueba de aceptación
+
+- Compará el certificado del APK instalado con el nuevo. Las pruebas anteriores usaban una clave efímera. Si difieren, detené la actualización. No desinstales ni borres datos. Primero comprobá la exportación y restauración completa de tarjetas, historial y ediciones en un dispositivo separado.
+- Verificá la suscripción en el encabezado. El aviso contiene el evento y la cantidad esperada. Solo el catálogo firmado y los paquetes verificados aportan contenido. El trabajo 43 reintenta si GitHub todavía sirve una versión anterior.
+- Probá una publicación aprobada en un entorno de prueba con pantalla apagada. Comprobá el envío HTTP, la ejecución del trabajo 43, la marca Fondo, la importación al regresar a Mis barajas y la persistencia del progreso. Repetí sin red y durante una sesión. Comprobá que reenviar el aviso no duplica las tarjetas.
+- La compilación con datos ficticios y el emulador no demuestran entrega real por Firebase. Android puede diferir la ejecución.

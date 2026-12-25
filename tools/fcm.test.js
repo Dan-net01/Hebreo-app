@@ -47,3 +47,40 @@ test('WebView waits for initialization, study and open dialogs',async()=>{
  assert.equal(vm.runInNewContext(code,ctx),true);
  assert.equal(calls,1);
 });
+test('actual catalog builder skips unchanged entries and sends only after a successful write',async()=>{
+ const source=(await fs.readFile('tools/mobile-catalog.js','utf8')).replace('build(process.env);','build');
+ const crypto=require('node:crypto');
+ const {privateKey,publicKey}=crypto.generateKeyPairSync('ed25519');
+ const stamp='b'.repeat(40);
+ const name='2026-12-23.json';
+ const entry={name,path:'releases/'+name,type:'file',sha:stamp};
+ let prior=[], writes=0, signals=0, ok=false;
+ const mocks={
+  'node:crypto':crypto,
+  'node:fs/promises':{readdir:async()=>[name],readFile:async()=>'{}'},
+  './signed-sync':{verifySignedSync:()=>({lessons:[{date:name.slice(0,10)}],assets:Array(81)})},
+  'node:child_process':{execFileSync:()=>stamp},
+  './fcm':{signal:async()=>signals++}
+ };
+ const build=vm.runInNewContext(source,{Buffer,require:id=>mocks[id],console:{log(){}},fetch:async(url,options)=>{
+  if(options.method==='PUT'){
+   writes++;
+   const data=JSON.parse(Buffer.from(JSON.parse(options.body).content,'base64'));
+   assert.ok(crypto.verify(null,Buffer.from('HebreoAlef/mobile-catalog/v1\n'+data.payload),publicKey,Buffer.from(data.signature,'base64')));
+   return {ok,status:ok?200:409};
+  }
+  const payload=JSON.stringify({commit:stamp,entries:prior});
+  const signature=crypto.sign(null,Buffer.from('HebreoAlef/mobile-catalog/v1\n'+payload),privateKey).toString('base64');
+  return {ok:true,json:async()=>({sha:stamp,content:Buffer.from(JSON.stringify({payload,signature})).toString('base64')})};
+ }});
+ const config={...env,GITHUB_SHA:stamp,HEBREO_PUBLICATION_PRIVATE_KEY:privateKey};
+ await assert.rejects(build(config),/409/);
+ assert.equal(signals,0);
+ ok=true;
+ await build(config);
+ assert.equal(signals,1);
+ prior=[entry];
+ await build(config);
+ assert.equal(writes,2);
+ assert.equal(signals,1);
+});

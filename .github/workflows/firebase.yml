@@ -1,0 +1,76 @@
+name: Android Firebase
+on:
+  push:
+    branches: [chatgpt/firebase-sync, main]
+    paths: ['android/**', 'tools/fcm*', '.github/workflows/firebase.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tools/fcm.test.js tools/signed-sync.test.js tools/sync-transaction.test.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compile against offline test configuration
+        env:
+          FCM_PROJECT: alef-test
+        run: |
+          echo '{"project_info":{"project_number":"123456789012","project_id":"alef-test"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"app.alef.study"}},"api_key":[{"current_key":"test-only"}]}]}' >android/push/google-services.json
+          bash android/push/build.sh
+      - name: Prepare periodic fallback smoke test
+        run: |
+          cp android/push/build/outputs/apk/debug/push-debug.apk Hebreo-Alef.apk || cp "$(find android/push/build/outputs/apk/debug -name '*.apk' -print -quit)" Hebreo-Alef.apk
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: bash android/test.sh
+  signed:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.FCM_PROJECT != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build with permanent signing identity
+        env:
+          FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+          CONFIG: ${{ secrets.ALEF_GOOGLE_SERVICES_BASE64 }}
+          STORE: ${{ secrets.ALEF_STORE_BASE64 }}
+          ALEF_STORE: ${{ runner.temp }}/alef.jks
+          ALEF_ALIAS: ${{ secrets.ALEF_ALIAS }}
+          ALEF_PASSWORD: ${{ secrets.ALEF_PASSWORD }}
+          ALEF_KEY_PASSWORD: ${{ secrets.ALEF_KEY_PASSWORD }}
+        run: |
+          umask 077
+          trap 'rm -f "$ALEF_STORE" android/push/google-services.json' EXIT
+          printf %s "$CONFIG" | base64 -d >android/push/google-services.json
+          printf %s "$STORE" | base64 -d >"$ALEF_STORE"
+          unset CONFIG STORE
+          bash android/push/build.sh release
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs android/push/build/outputs/apk/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alef-Firebase
+          path: android/push/build/outputs/apk/release/*.apk
+          if-no-files-found: error

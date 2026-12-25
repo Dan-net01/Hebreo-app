@@ -22,17 +22,33 @@ public class Main extends Activity {
  void update(String prefix){
   SharedPreferences p=getSharedPreferences("sync",0);
   boolean scheduled=getSystemService(JobScheduler.class).getPendingJob(42)!=null;
-  status.setText(Build.MODEL+" · "+prefix+" · "+p.getInt("count",0)+" paquetes\nFondo "+(scheduled?stamp(p.getLong("background",0)):"sin programar")+" · ↻ Buscar");
+  status.setText(p.getString("push",Build.MODEL)+" · "+prefix+" · "+p.getInt("count",0)+" paquetes\nFondo "+(scheduled?stamp(p.getLong("background",0)):"sin programar")+" · ↻ Buscar");
  }
  void refresh(){
   if(busy)return;busy=true;update("Buscando");
   new Thread(()->{
-   try{Delivery.sync(this,false);runOnUiThread(()->{busy=false;update("Conectado");web.evaluateJavascript("typeof syncUpdates==='function' && syncUpdates()",null);});}
-   catch(Exception e){android.util.Log.e("AlefTest","Sync failed",e);runOnUiThread(()->{busy=false;update("Sin actualizar");});}
+   try{Delivery.sync(this,false);runOnUiThread(()->{busy=false;if(!isDestroyed()){update("Conectado");queueImport();}});}
+   catch(Exception e){android.util.Log.e("AlefTest","Sync failed",e);runOnUiThread(()->{busy=false;if(!isDestroyed()){update("Sin actualizar");applyBackground();}});}
   }).start();
+ }
+ boolean visible,waiting;
+ final Runnable importCatalog=new Runnable(){
+  public void run(){
+   if(!visible||!waiting||isDestroyed())return;
+   web.evaluateJavascript(
+    "(()=>{if(typeof releaseCoordinator==='undefined'||!releaseCoordinator||pendingSync||studyBusy||view!=='home'||document.querySelector('dialog[open]'))return false;syncUpdates();return true})()",
+    value->{if("true".equals(value))waiting=false;
+            else if(visible&&waiting)web.postDelayed(this,3000);});
+  }
+ };
+ void queueImport(){
+  waiting=true;
+  web.removeCallbacks(importCatalog);
+  if(visible)web.post(importCatalog);
  }
  long observedBackground;
  final SharedPreferences.OnSharedPreferenceChangeListener syncListener=(prefs,key)->{
+  if("push".equals(key)&&visible&&!busy)update("Local");
   if("background".equals(key))runOnUiThread(()->applyBackground());
  };
  void applyBackground(){
@@ -41,16 +57,17 @@ public class Main extends Activity {
   if(latest<=observedBackground)return;
   observedBackground=latest;
   update("Conectado");
-  web.evaluateJavascript("typeof syncUpdates==='function' && syncUpdates()",null);
+  queueImport();
  }
  protected void onResume(){
-  super.onResume();
+  super.onResume();visible=true;
+  if(waiting)queueImport();
   getSharedPreferences("sync",0).registerOnSharedPreferenceChangeListener(syncListener);
   if(status!=null&&!busy){update("Local");applyBackground();}
  }
  protected void onPause(){
   getSharedPreferences("sync",0).unregisterOnSharedPreferenceChangeListener(syncListener);
-  super.onPause();
+  visible=false;web.removeCallbacks(importCatalog);super.onPause();
  }
  protected void onCreate(Bundle b){
   super.onCreate(b);

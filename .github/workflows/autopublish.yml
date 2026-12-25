@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  id-token: write
 concurrency: alef-publication
 jobs:
   release:
@@ -31,8 +32,27 @@ jobs:
           path: current
           persist-credentials: false
       - name: Refresh signed Android index immediately
+        id: catalog
         working-directory: current
         run: node ../tools/mobile-catalog.js
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}
+
+      - name: Authenticate for catalog notifications
+        if: steps.catalog.outputs.count != '' && vars.FCM_PROJECT != ''
+        id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.FCM_PROVIDER }}
+          service_account: ${{ vars.FCM_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/firebase.messaging
+          create_credentials_file: false
+      - name: Notify Android subscribers
+        if: steps.google.outcome == 'success'
+        run: node tools/fcm.js
+        env:
+          FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+          FCM_COUNT: ${{ steps.catalog.outputs.count }}
+          FCM_TOKEN: ${{ steps.google.outputs.access_token }}

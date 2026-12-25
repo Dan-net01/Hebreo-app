@@ -8,6 +8,7 @@ on:
     - cron: '36 7,8,10,14,18 * * *'
 permissions:
   contents: write
+  id-token: write
 concurrency: alef-catalog
 jobs:
   catalog:
@@ -17,7 +18,26 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node tools/mobile-catalog.js
+      - id: catalog
+        run: node tools/mobile-catalog.js
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}
+
+      - name: Authenticate for catalog notifications
+        if: steps.catalog.outputs.count != '' && vars.FCM_PROJECT != ''
+        id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.FCM_PROVIDER }}
+          service_account: ${{ vars.FCM_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/firebase.messaging
+          create_credentials_file: false
+      - name: Notify Android subscribers
+        if: steps.google.outcome == 'success'
+        run: node tools/fcm.js
+        env:
+          FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+          FCM_COUNT: ${{ steps.catalog.outputs.count }}
+          FCM_TOKEN: ${{ steps.google.outputs.access_token }}

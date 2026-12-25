@@ -3,3 +3,10 @@
 js/media.js
 js/music-data.js
 
+google-services.json
+*.jks
+*.p12
+*.keystore
+.gradle/
+android/push/build/
+out/

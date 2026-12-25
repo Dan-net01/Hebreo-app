@@ -19,7 +19,11 @@ public class Delivery extends JobService {
  public boolean onStartJob(JobParameters p){
   task=new Thread(()->{
    boolean retry=false;
-   try{sync(this,true);}catch(Exception e){android.util.Log.e("AlefTest","Background failed",e);retry=true;}
+   try{
+    sync(this,true);
+    // The CDN can still serve the previous signed index immediately after a push.
+    retry=getSharedPreferences("sync",0).getInt("count",0)<p.getExtras().getInt("target",0);
+   }catch(Exception e){android.util.Log.e("AlefTest","Background failed",e);retry=true;}
    final boolean failed=retry;
    Thread current=Thread.currentThread();
    getMainExecutor().execute(()->{if(task==current)jobFinished(p,failed);});

@@ -37,8 +37,36 @@ jobs:
           target: google_apis
           arch: x86_64
           script: bash android/push/test.sh
+  android-config:
+    if: github.repository == 'Dan-net01/Hebreo-app' && (github.ref == 'refs/heads/chatgpt/firebase-sync' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: android/push
+      - name: Validate Android Firebase configuration offline
+        working-directory: android/push
+        env:
+          CONFIG_JSON: ${{ secrets.ALEF_GOOGLE_SERVICES_JSON }}
+          CONFIG_BASE64: ${{ secrets.ALEF_GOOGLE_SERVICES_BASE64 }}
+          FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+        run: |
+          python3 -B - <<'PY'
+          import base64, json, os
+          from check_config import validate
+          try:
+              raw = os.getenv('CONFIG_JSON') or base64.b64decode(os.environ['CONFIG_BASE64'])
+              project = os.getenv('FCM_PROJECT') or 'hebreo-alef'
+              validate(json.loads(raw), project, True)
+          except Exception:
+              raise SystemExit('Missing or invalid Firebase Android configuration') from None
+          PY
   signed:
-    needs: verify
+    needs: [verify, android-config]
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.FCM_PROJECT != ''
     runs-on: ubuntu-24.04
     steps:

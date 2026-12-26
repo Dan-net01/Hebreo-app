@@ -40,7 +40,7 @@ jobs:
           HEBREO_PUBLICATION_PRIVATE_KEY: ${{ secrets.HEBREO_PUBLICATION_PRIVATE_KEY }}
 
       - name: Authenticate for catalog notifications
-        if: steps.catalog.outputs.count != '' && vars.FCM_PROJECT != ''
+        if: steps.catalog.outputs.count != '' && vars.FCM_PROJECT != '' && vars.FCM_ACCOUNT != '' && vars.FCM_PROVIDER != ''
         id: google
         uses: google-github-actions/auth@v3
         with:

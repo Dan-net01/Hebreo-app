@@ -28,6 +28,8 @@ jobs:
           sed -n '/^final class CatalogRetry {/,$p' android/Delivery.java >"$RUNNER_TEMP/CatalogRetry.java"
           javac -d "$RUNNER_TEMP" "$RUNNER_TEMP/CatalogRetry.java" android/push/CatalogRetryTest.java
           java -cp "$RUNNER_TEMP" CatalogRetryTest
+          javac -d "$RUNNER_TEMP" android/push/src/main/java/app/alef/study/PilotProbe.java android/push/PilotProbeTest.java
+          java -cp "$RUNNER_TEMP" app.alef.study.PilotProbeTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'

@@ -22,7 +22,13 @@ public class Main extends Activity {
  void update(String prefix){
   SharedPreferences p=getSharedPreferences("sync",0);
   boolean scheduled=getSystemService(JobScheduler.class).getPendingJob(42)!=null;
-  status.setText(p.getString("push",Build.MODEL)+" · "+prefix+" · "+p.getInt("count",0)+" paquetes\nFondo "+(scheduled?stamp(p.getLong("background",0)):"sin programar")+" · ↻ Buscar");
+  String probe="";
+  if("app.alef.study.pilot".equals(getPackageName())){
+   String id=p.getBoolean("probeReady",false)?p.getString("probeId",""):"conectando";
+   probe="\nPrueba "+id;
+   if(p.contains("probeStatus"))probe+="\n"+p.getString("probeStatus","");
+  }
+  status.setText(p.getString("push",Build.MODEL)+" · "+prefix+" · "+p.getInt("count",0)+" paquetes\nFondo "+(scheduled?stamp(p.getLong("background",0)):"sin programar")+" · ↻ Buscar"+probe);
  }
  void refresh(){
   if(busy)return;busy=true;update("Buscando");
@@ -48,7 +54,7 @@ public class Main extends Activity {
  }
  long observedBackground;
  final SharedPreferences.OnSharedPreferenceChangeListener syncListener=(prefs,key)->{
-  if("push".equals(key)&&visible&&!busy)update("Local");
+  if(("push".equals(key)||"probeReady".equals(key)||"probeStatus".equals(key))&&visible&&!busy)update("Local");
   if("background".equals(key))runOnUiThread(()->applyBackground());
  };
  void applyBackground(){
@@ -73,7 +79,7 @@ public class Main extends Activity {
   super.onCreate(b);
   LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
   box.setOnApplyWindowInsetsListener((v,w)->{android.graphics.Insets i=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(i.left,i.top,i.right,i.bottom);return w;});
-  status=new Button(this);status.setTextSize(12);status.setAllCaps(false);status.setOnClickListener(v->refresh());box.addView(status);
+  status=new Button(this);status.setTextSize(12);status.setSingleLine(false);status.setMaxLines(5);status.setAllCaps(false);status.setOnClickListener(v->refresh());box.addView(status);
   web=new WebView(this);box.addView(web,new LinearLayout.LayoutParams(-1,0,1));setContentView(box);
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   web.setWebViewClient(new WebViewClient(){

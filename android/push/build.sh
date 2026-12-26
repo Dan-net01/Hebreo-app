@@ -23,6 +23,7 @@ manifest=manifest.replace('</application>','''
   <service android:name=".Push" android:exported="false">
    <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>
   </service>
+  <service android:name=".ProbeJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
   <service android:name=".PushJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
  </application>''')
 Path('build/alef/AndroidManifest.xml').write_text(manifest)

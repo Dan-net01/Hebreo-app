@@ -24,3 +24,9 @@ El flujo manual Android Firebase selecciona pilot por defecto. Registrá app.ale
 Para verificar el emisor sin entregar mensajes, ejecutá Signed Android catalog en main con validate_fcm activado. GitHub comprueba las variables y solicita a FCM solo la validación del mensaje. Esta prueba no verifica la recepción en Android.
 
 El control android-config exige dos registros con identificadores Firebase distintos y el emisor esperado. pilot-build compila la variante de lanzamiento con el JSON real, comprueba el paquete y el servicio de mensajería y descarta el APK sin firmar. No instala el APK ni envía mensajes. La comprobación del emulador sigue usando datos ficticios.
+
+## Diagnóstico individual desde el piloto 0.3
+
+Instalá Alef-Firebase-Pilot sobre el piloto anterior, sin desinstalarlo. Esperá el código de ocho caracteres de «Prueba». Es un sufijo aleatorio de tema público, nunca una credencial. En Signed Android catalog sobre main, ingresá ese código en pilot_id sin activar validate_fcm. El flujo omite la publicación y envía solo el número de ejecución con prioridad normal y 15 minutos de vigencia. Si se activa validate_fcm, prevalece la validación sin entrega.
+
+Dejá la aplicación en segundo plano y bloqueá el teléfono, sin forzar la detención. Al regresar, compará el número con el de GitHub. «Recibido» confirma el mensaje, «verificado» confirma además la consulta del catálogo firmado por el trabajo 44. «En reposo» indica que Android no estaba interactivo al recibirlo. La prueba no comprueba la importación de nuevas lecciones ni sustituye la prueba de publicación del trabajo 43.

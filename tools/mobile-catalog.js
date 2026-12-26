@@ -35,6 +35,7 @@ async function build(env){
  const content=Buffer.from(JSON.stringify({payload,signature})).toString('base64');
  const result=await fetch(url,{method:'PUT',headers,redirect:'error',body:JSON.stringify({branch:'main',sha,content,message:'Refresh signed mobile release catalog'})});
  if(!result.ok)throw Error('Catalog update failed '+result.status);
+ await require('./fcm').signal(env,entries,result);
  console.log('Catalog published',entries.length);
 }
 build(process.env);

@@ -19,7 +19,12 @@ public class Delivery extends JobService {
  public boolean onStartJob(JobParameters p){
   task=new Thread(()->{
    boolean retry=false;
-   try{sync(this,true);}catch(Exception e){android.util.Log.e("AlefTest","Background failed",e);retry=true;}
+   try{
+    sync(this,true);
+    android.util.Log.i("AlefTest","Verified catalog job "+p.getJobId());
+    // The CDN can still serve the previous signed index immediately after a push.
+    retry=getSharedPreferences("sync",0).getInt("count",0)<p.getExtras().getInt("target",0);
+   }catch(Exception e){android.util.Log.e("AlefTest","Background failed",e);retry=true;}
    final boolean failed=retry;
    Thread current=Thread.currentThread();
    getMainExecutor().execute(()->{if(task==current)jobFinished(p,failed);});
@@ -33,7 +38,8 @@ public class Delivery extends JobService {
   h.setConnectTimeout(12000);h.setReadTimeout(25000);h.setInstanceFollowRedirects(false);
   h.setRequestProperty("User-Agent","HebreoAlef-Android");h.setUseCaches(false);
   try{
-   if(h.getResponseCode()!=200)throw new IOException("HTTP "+h.getResponseCode()+" remaining "+h.getHeaderField("X-RateLimit-Remaining"));
+   int status=h.getResponseCode();
+   if(status!=200)throw new CatalogRetry.HttpError(status);
    try(InputStream in=h.getInputStream()){
     ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[16384];int n;
     while((n=in.read(buf))!=-1){if(out.size()+n>limit||Thread.interrupted())throw new IOException();out.write(buf,0,n);}
@@ -60,7 +66,7 @@ public class Delivery extends JobService {
  static void sync(Context c,boolean background)throws Exception{
   synchronized(LOCK){
    File dir=c.getFilesDir();
-   JSONObject signed=new JSONObject(new String(get(RAW+"main/mobile-catalog.json",2000000),UTF_8));
+   JSONObject signed=new JSONObject(new String(CatalogRetry.read(()->get(RAW+"main/mobile-catalog.json",2000000),Thread::sleep),UTF_8));
    String payloadText=signed.getString("payload");
    verify("HebreoAlef/mobile-catalog/v1\n"+payloadText,signed.getString("signature"));
    JSONObject index=new JSONObject(payloadText);
@@ -106,5 +112,24 @@ public class Delivery extends JobService {
   if(url.equals(LIST+sha))return new ByteArrayInputStream(catalog.getJSONArray("entries").toString().getBytes(UTF_8));
   if(!url.startsWith(prefix))throw new IOException();
   return new FileInputStream(new File(dir,catalog.getJSONObject("paths").getString(url.substring(prefix.length()))));
+ }
+}
+
+// Only the initial catalog GET is retried. Package and signature checks stay outside.
+final class CatalogRetry {
+ interface Fetch { byte[] read() throws Exception; }
+ interface Pause { void sleep(long millis) throws InterruptedException; }
+ static final class HttpError extends java.io.IOException {
+  final int status;
+  HttpError(int status){super("HTTP "+status);this.status=status;}
+ }
+ static byte[] read(Fetch fetch,Pause pause)throws Exception{
+  for(int attempt=0;;attempt++){
+   try{return fetch.read();}
+   catch(HttpError error){
+    if(attempt>=2 || (error.status!=502 && error.status!=503 && error.status!=504))throw error;
+    pause.sleep(1000L << attempt);
+   }
+  }
  }
 }

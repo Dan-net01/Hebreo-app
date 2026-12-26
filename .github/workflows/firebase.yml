@@ -1,0 +1,172 @@
+name: Android Firebase
+on:
+  push:
+    branches: [chatgpt/firebase-sync, main]
+    paths: ['android/**', 'tools/fcm*', '.github/workflows/firebase.yml']
+  workflow_dispatch:
+    inputs:
+      pilot:
+        description: 'Instalación separada app.alef.study.pilot'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node --test tools/fcm.test.js tools/signed-sync.test.js tools/sync-transaction.test.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test bounded catalog retries and interruption
+        run: |
+          sed -n '/^final class CatalogRetry {/,$p' android/Delivery.java >"$RUNNER_TEMP/CatalogRetry.java"
+          javac -d "$RUNNER_TEMP" "$RUNNER_TEMP/CatalogRetry.java" android/push/CatalogRetryTest.java
+          java -cp "$RUNNER_TEMP" CatalogRetryTest
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compile against offline test configuration
+        env:
+          FCM_PROJECT: alef-test
+        run: |
+          echo '{"project_info":{"project_number":"123456789012","project_id":"alef-test"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"app.alef.study"}},"api_key":[{"current_key":"A00000000000000000000000000000000000000"}]}]}' >android/push/google-services.json
+          sed -i 's/app\.alef\.study/app.alef.study.pilot/g' android/push/google-services.json
+          ALEF_PILOT=1 bash android/push/build.sh
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android/push/build/outputs/apk/debug/*.apk >pilot.txt
+          grep -F "package: name='app.alef.study.pilot'" pilot.txt
+          grep -F 'Hebreo Alef · Firebase' pilot.txt
+          sed -i 's/app\.alef\.study\.pilot/app.alef.study/g' android/push/google-services.json
+          bash android/push/build.sh
+      - name: Prepare Android smoke tests
+        run: |
+          cp "$(find android/push/build/outputs/apk/debug -name '*.apk' -print -quit)" Hebreo-Alef.apk
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: bash android/push/test.sh
+  android-config:
+    if: github.repository == 'Dan-net01/Hebreo-app' && (github.ref == 'refs/heads/chatgpt/firebase-sync' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: android/push
+      - name: Check separate Firebase registrations and expected sender offline
+        working-directory: android/push
+        env:
+          CONFIG_JSON: ${{ secrets.ALEF_GOOGLE_SERVICES_JSON }}
+          PILOT_JSON: ${{ secrets.ALEF_PILOT_GOOGLE_SERVICES_JSON }}
+          CONFIG_BASE64: ${{ secrets.ALEF_GOOGLE_SERVICES_BASE64 }}
+          FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+        run: |
+          python3 -B - <<'PY'
+          import base64, json, os
+          from check_config import validate_pair
+          try:
+              raw = os.getenv('CONFIG_JSON') or base64.b64decode(os.environ['CONFIG_BASE64'])
+              project = os.getenv('FCM_PROJECT')
+              if project != 'hebreo-alef':
+                  raise SystemExit('Check the FCM_PROJECT repository variable')
+              validate_pair(json.loads(raw), json.loads(os.environ['PILOT_JSON']), project)
+          except Exception:
+              raise SystemExit('Missing or invalid Firebase Android configuration') from None
+          PY
+  pilot-build:
+    needs: android-config
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Verify real pilot release without signing or uploading
+        env:
+          ALEF_PILOT: '1'
+          FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+          PILOT_JSON: ${{ secrets.ALEF_PILOT_GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f android/push/google-services.json; rm -rf android/push/build' EXIT
+          printf %s "$PILOT_JSON" >android/push/google-services.json
+          unset PILOT_JSON
+          bash android/push/build.sh pilot-check
+          apk=(android/push/build/outputs/apk/release/*-unsigned.apk)
+          test "${#apk[@]}" = 1
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/aapt" dump badging "${apk[0]}" >"$RUNNER_TEMP/pilot.txt"
+          grep -F "package: name='app.alef.study.pilot'" "$RUNNER_TEMP/pilot.txt"
+          grep -F 'Hebreo Alef · Firebase' "$RUNNER_TEMP/pilot.txt"
+          "$tools/aapt" dump xmltree "${apk[0]}" AndroidManifest.xml >"$RUNNER_TEMP/manifest.txt"
+          grep -F 'app.alef.study.Push"' "$RUNNER_TEMP/manifest.txt"
+          if grep -Fq 'DebugSync' "$RUNNER_TEMP/manifest.txt"; then exit 1; fi
+  signed:
+    needs: [verify, android-config, pilot-build]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.FCM_PROJECT != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build with permanent signing identity
+        env:
+          FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+          ALEF_PILOT: ${{ inputs.pilot && '1' || '0' }}
+          CONFIG_JSON: ${{ secrets.ALEF_GOOGLE_SERVICES_JSON }}
+          PILOT_JSON: ${{ secrets.ALEF_PILOT_GOOGLE_SERVICES_JSON }}
+          CONFIG: ${{ secrets.ALEF_GOOGLE_SERVICES_BASE64 }}
+          STORE: ${{ secrets.ALEF_STORE_BASE64 }}
+          ALEF_STORE: ${{ runner.temp }}/alef.jks
+          ALEF_ALIAS: ${{ secrets.ALEF_ALIAS }}
+          ALEF_PASSWORD: ${{ secrets.ALEF_PASSWORD }}
+          ALEF_KEY_PASSWORD: ${{ secrets.ALEF_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$ALEF_STORE" android/push/google-services.json' EXIT
+          if [[ "$ALEF_PILOT" == 1 ]]; then
+            printf %s "${PILOT_JSON:?Missing pilot configuration}" >android/push/google-services.json
+          elif [[ -n "$CONFIG_JSON" ]]; then
+            printf %s "$CONFIG_JSON" >android/push/google-services.json
+          else
+            printf %s "${CONFIG:?Missing Firebase configuration}" | base64 -d >android/push/google-services.json
+          fi
+          printf %s "$STORE" | base64 -d >"$ALEF_STORE"
+          unset CONFIG_JSON CONFIG STORE PILOT_JSON
+          bash android/push/build.sh release
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs android/push/build/outputs/apk/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Alef-Firebase-${{ inputs.pilot && 'Pilot' || 'Release' }}
+          path: android/push/build/outputs/apk/release/*.apk
+          if-no-files-found: error

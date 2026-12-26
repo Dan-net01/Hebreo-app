@@ -23,6 +23,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Test bounded catalog retries and interruption
+        run: |
+          sed -n '/^final class CatalogRetry {/,$p' android/Delivery.java >"$RUNNER_TEMP/CatalogRetry.java"
+          javac -d "$RUNNER_TEMP" "$RUNNER_TEMP/CatalogRetry.java" android/push/CatalogRetryTest.java
+          java -cp "$RUNNER_TEMP" CatalogRetryTest
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'

@@ -16,6 +16,12 @@ class AndroidConfigTest(unittest.TestCase):
         }
         self.client = self.cfg['client'][0]
 
+    def test_pilot_requires_separate_registration(self):
+        self.assertRaises(ValueError, validate, self.cfg, 'alef-test', False, True)
+        self.client['client_info']['android_client_info']['package_name'] = 'app.alef.study.pilot'
+        validate(self.cfg, 'alef-test', False, True)
+        self.reject()
+
     def test_debug(self):
         validate(self.cfg, 'alef-test', False)
 

@@ -6,7 +6,7 @@ android {
     namespace 'app.alef.study'
     compileSdk 35
     defaultConfig {
-        applicationId 'app.alef.study'
+        applicationId = System.getenv('ALEF_PILOT') == '1' ? 'app.alef.study.pilot' : 'app.alef.study'
         minSdk 33
         targetSdk 35
         versionCode 2

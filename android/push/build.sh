@@ -9,8 +9,11 @@ sed 's/if(!navigator.onLine){/if(false){/' ../../movil/Hebreo-Alef.html >build/a
 if [[ ${1:-debug} == debug ]]; then python3 test_config.py; fi
 python3 check_config.py "${1:-debug}"
 python3 - <<'PY'
+import os
 from pathlib import Path
 manifest=Path('../AndroidManifest.xml').read_text().replace(' package="app.alef.study"','')
+if os.getenv('ALEF_PILOT') == '1':
+    manifest=manifest.replace('Hebreo Alef · Prueba','Hebreo Alef · Firebase')
 manifest=manifest.replace('</application>','''
   <service android:name=".Push" android:exported="false">
    <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter>

@@ -4,6 +4,11 @@ on:
     branches: [chatgpt/firebase-sync, main]
     paths: ['android/**', 'tools/fcm*', '.github/workflows/firebase.yml']
   workflow_dispatch:
+    inputs:
+      pilot:
+        description: 'Instalación separada app.alef.study.pilot'
+        type: boolean
+        default: true
 permissions:
   contents: read
 jobs:
@@ -26,6 +31,12 @@ jobs:
           FCM_PROJECT: alef-test
         run: |
           echo '{"project_info":{"project_number":"123456789012","project_id":"alef-test"},"client":[{"client_info":{"mobilesdk_app_id":"1:123456789012:android:0123456789abcdef","android_client_info":{"package_name":"app.alef.study"}},"api_key":[{"current_key":"A00000000000000000000000000000000000000"}]}]}' >android/push/google-services.json
+          sed -i 's/app\.alef\.study/app.alef.study.pilot/g' android/push/google-services.json
+          ALEF_PILOT=1 bash android/push/build.sh
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging android/push/build/outputs/apk/debug/*.apk >pilot.txt
+          grep -F "package: name='app.alef.study.pilot'" pilot.txt
+          grep -F 'Hebreo Alef · Firebase' pilot.txt
+          sed -i 's/app\.alef\.study\.pilot/app.alef.study/g' android/push/google-services.json
           bash android/push/build.sh
       - name: Prepare Android smoke tests
         run: |
@@ -85,7 +96,9 @@ jobs:
       - name: Build with permanent signing identity
         env:
           FCM_PROJECT: ${{ vars.FCM_PROJECT }}
+          ALEF_PILOT: ${{ inputs.pilot && '1' || '0' }}
           CONFIG_JSON: ${{ secrets.ALEF_GOOGLE_SERVICES_JSON }}
+          PILOT_JSON: ${{ secrets.ALEF_PILOT_GOOGLE_SERVICES_JSON }}
           CONFIG: ${{ secrets.ALEF_GOOGLE_SERVICES_BASE64 }}
           STORE: ${{ secrets.ALEF_STORE_BASE64 }}
           ALEF_STORE: ${{ runner.temp }}/alef.jks
@@ -96,17 +109,19 @@ jobs:
           set -euo pipefail
           umask 077
           trap 'rm -f "$ALEF_STORE" android/push/google-services.json' EXIT
-          if [[ -n "$CONFIG_JSON" ]]; then
+          if [[ "$ALEF_PILOT" == 1 ]]; then
+            printf %s "${PILOT_JSON:?Missing pilot configuration}" >android/push/google-services.json
+          elif [[ -n "$CONFIG_JSON" ]]; then
             printf %s "$CONFIG_JSON" >android/push/google-services.json
           else
             printf %s "${CONFIG:?Missing Firebase configuration}" | base64 -d >android/push/google-services.json
           fi
           printf %s "$STORE" | base64 -d >"$ALEF_STORE"
-          unset CONFIG_JSON CONFIG STORE
+          unset CONFIG_JSON CONFIG STORE PILOT_JSON
           bash android/push/build.sh release
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs android/push/build/outputs/apk/release/*.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Alef-Firebase
+          name: Alef-Firebase-${{ inputs.pilot && 'Pilot' || 'Release' }}
           path: android/push/build/outputs/apk/release/*.apk
           if-no-files-found: error

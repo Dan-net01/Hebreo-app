@@ -42,7 +42,7 @@ jobs:
       - name: Authenticate for catalog notifications
         if: steps.catalog.outputs.count != '' && vars.FCM_PROJECT != '' && vars.FCM_ACCOUNT != '' && vars.FCM_PROVIDER != ''
         id: google
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         with:
           workload_identity_provider: ${{ vars.FCM_PROVIDER }}
           service_account: ${{ vars.FCM_ACCOUNT }}

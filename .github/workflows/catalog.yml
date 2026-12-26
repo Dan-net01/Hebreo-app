@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths: ['releases/**','tools/mobile-catalog.js','.github/workflows/catalog.yml']
   workflow_dispatch:
+    inputs:
+      validate_fcm:
+        description: 'Solo validar FCM sin publicar ni entregar mensajes'
+        type: boolean
+        default: false
   schedule:
     - cron: '36 7,8,10,14,18 * * *'
 permissions:
@@ -11,8 +16,56 @@ permissions:
   id-token: write
 concurrency: alef-catalog
 jobs:
+  validate-fcm:
+    if: github.ref == 'refs/heads/main' && (inputs.validate_fcm == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[fcm-check]')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+    steps:
+      - name: Verify project, provider and sender identity
+        env:
+          PROJECT: ${{ vars.FCM_PROJECT }}
+          ACCOUNT: ${{ vars.FCM_ACCOUNT }}
+          PROVIDER: ${{ vars.FCM_PROVIDER }}
+        run: |
+          set -eu
+          [[ "$PROJECT" == 'hebreo-alef' ]] || { echo 'Check FCM_PROJECT'; exit 1; }
+          [[ "$ACCOUNT" == 'hebreo-alef-github-fcm@hebreo-alef.iam.gserviceaccount.com' ]] || { echo 'Check FCM_ACCOUNT'; exit 1; }
+          [[ "$PROVIDER" == 'projects/1059617806544/locations/global/workloadIdentityPools/hebreo-alef-github/providers/github-actions' ]] || { echo 'Check FCM_PROVIDER'; exit 1; }
+      - name: Exchange GitHub identity for a short-lived FCM token
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          project_id: ${{ vars.FCM_PROJECT }}
+          workload_identity_provider: ${{ vars.FCM_PROVIDER }}
+          service_account: ${{ vars.FCM_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 300s
+          access_token_scopes: https://www.googleapis.com/auth/firebase.messaging
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Validate message with Firebase without delivery
+        env:
+          FCM_TOKEN: ${{ steps.google.outputs.access_token }}
+        run: |
+          node --input-type=module <<'NODE'
+          const token = process.env.FCM_TOKEN;
+          if (!token) throw Error('Missing access token');
+          const response = await fetch('https://fcm.googleapis.com/v1/projects/hebreo-alef/messages:send', {
+            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(20000),
+            headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
+            body: JSON.stringify({validate_only: true, message: {
+              topic: 'alef-validation-only', data: {event: 'validate-only'}
+            }})
+          });
+          if (response.status !== 200) throw Error('FCM HTTP ' + response.status);
+          const result = await response.json();
+          if (!result?.name?.startsWith('projects/hebreo-alef/messages/')) throw Error('Unexpected FCM response');
+          console.log('FCM validation accepted. No delivery requested.');
+          NODE
   catalog:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.validate_fcm != true && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[fcm-check]'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +80,7 @@ jobs:
       - name: Authenticate for catalog notifications
         if: steps.catalog.outputs.count != '' && vars.FCM_PROJECT != '' && vars.FCM_ACCOUNT != '' && vars.FCM_PROVIDER != ''
         id: google
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
         with:
           workload_identity_provider: ${{ vars.FCM_PROVIDER }}
           service_account: ${{ vars.FCM_ACCOUNT }}

@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 
-def validate(cfg, project, release):
+def validate(cfg, project, release, pilot=False):
     if not isinstance(cfg, dict) or 'private_key' in cfg or 'type' in cfg:
         raise ValueError('Expected Firebase Android configuration')
     info = cfg.get('project_info')
@@ -19,13 +19,14 @@ def validate(cfg, project, release):
     clients = cfg.get('client')
     if not isinstance(clients, list):
         raise ValueError('Missing Android clients')
+    package = 'app.alef.study.pilot' if pilot else 'app.alef.study'
     matches = []
     for client in clients:
         data = client.get('client_info', {})
-        if data.get('android_client_info', {}).get('package_name') == 'app.alef.study':
+        if data.get('android_client_info', {}).get('package_name') == package:
             matches.append(client)
     if len(matches) != 1:
-        raise ValueError('Expected exactly one app.alef.study client')
+        raise ValueError('Expected exactly one matching Android client')
     client = matches[0]
     app_id = client['client_info'].get('mobilesdk_app_id')
     if not isinstance(app_id, str) or not re.fullmatch('1:' + number + ':android:[0-9a-fA-F]+', app_id):
@@ -42,6 +43,6 @@ if __name__ == '__main__':
     import sys
     try:
         cfg = json.loads(Path('google-services.json').read_text(encoding='utf-8'))
-        validate(cfg, os.getenv('FCM_PROJECT'), sys.argv[1] == 'release')
+        validate(cfg, os.getenv('FCM_PROJECT'), sys.argv[1] == 'release', os.getenv('ALEF_PILOT') == '1')
     except (OSError, ValueError, AttributeError, TypeError, IndexError):
         raise SystemExit('Invalid Firebase configuration. Check project, Android client and sender ID.') from None

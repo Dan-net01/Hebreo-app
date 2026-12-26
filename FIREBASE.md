@@ -22,3 +22,5 @@ El flujo de publicación conserva la revisión independiente. Tanto autopublish.
 El flujo manual Android Firebase selecciona pilot por defecto. Registrá app.alef.study.pilot como otra aplicación Android en el mismo proyecto. Guardá el JSON de esa aplicación en ALEF_PILOT_GOOGLE_SERVICES_JSON. Conservá intacto el secreto original. Alef-Firebase-Pilot requiere la misma firma permanente y se instala junto a la versión previa con almacenamiento propio. No importa automáticamente el progreso anterior. No desinstales la versión previa.
 
 Para verificar el emisor sin entregar mensajes, ejecutá Signed Android catalog en main con validate_fcm activado. GitHub comprueba las variables y solicita a FCM solo la validación del mensaje. Esta prueba no verifica la recepción en Android.
+
+El control android-config exige dos registros con identificadores Firebase distintos y el emisor esperado. pilot-build compila la variante de lanzamiento con el JSON real, comprueba el paquete y el servicio de mensajería y descarta el APK sin firmar. No instala el APK ni envía mensajes. La comprobación del emulador sigue usando datos ficticios.

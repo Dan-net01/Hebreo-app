@@ -37,6 +37,19 @@ def validate(cfg, project, release, pilot=False):
     key = keys[0].get('current_key')
     if not isinstance(key, str) or not key.strip():
         raise ValueError('Empty Android API key')
+    return app_id
+
+
+def validate_pair(original, pilot, project):
+    if project != 'hebreo-alef':
+        raise ValueError('Wrong Firebase project')
+    original_id = validate(original, project, True)
+    pilot_id = validate(pilot, project, True, True)
+    if original_id == pilot_id:
+        raise ValueError('Pilot must have a distinct Firebase app ID')
+    for cfg in (original, pilot):
+        if cfg['project_info']['project_number'] != '1059617806544':
+            raise ValueError('Unexpected FCM sender')
 
 
 if __name__ == '__main__':

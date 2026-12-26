@@ -1,5 +1,6 @@
 import unittest
-from check_config import validate
+from copy import deepcopy
+from check_config import validate, validate_pair
 
 
 class AndroidConfigTest(unittest.TestCase):
@@ -21,6 +22,34 @@ class AndroidConfigTest(unittest.TestCase):
         self.client['client_info']['android_client_info']['package_name'] = 'app.alef.study.pilot'
         validate(self.cfg, 'alef-test', False, True)
         self.reject()
+
+    def pair(self, sender='1059617806544'):
+        self.cfg['project_info'] = {'project_id': 'hebreo-alef', 'project_number': sender}
+        original = self.client['client_info']
+        original['mobilesdk_app_id'] = f'1:{sender}:android:abcd'
+        pilot = deepcopy(self.cfg)
+        info = pilot['client'][0]['client_info']
+        info['android_client_info']['package_name'] = 'app.alef.study.pilot'
+        info['mobilesdk_app_id'] = f'1:{sender}:android:5678'
+        return pilot
+
+    def test_multiclient_download(self):
+        pilot = self.pair()
+        pilot['client'].append(deepcopy(self.client))
+        validate_pair(self.cfg, pilot, 'hebreo-alef')
+
+    def test_old_download_in_pilot_secret(self):
+        self.pair()
+        self.assertRaises(ValueError, validate_pair, self.cfg, self.cfg, 'hebreo-alef')
+
+    def test_reused_app_id(self):
+        pilot = self.pair()
+        pilot['client'][0]['client_info']['mobilesdk_app_id'] = self.client['client_info']['mobilesdk_app_id']
+        self.assertRaises(ValueError, validate_pair, self.cfg, pilot, 'hebreo-alef')
+
+    def test_other_sender(self):
+        pilot = self.pair('123456')
+        self.assertRaises(ValueError, validate_pair, self.cfg, pilot, 'hebreo-alef')
 
     def test_debug(self):
         validate(self.cfg, 'alef-test', False)

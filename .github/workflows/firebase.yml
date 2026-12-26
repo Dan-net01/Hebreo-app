@@ -60,7 +60,9 @@ jobs:
           from check_config import validate
           try:
               raw = os.getenv('CONFIG_JSON') or base64.b64decode(os.environ['CONFIG_BASE64'])
-              project = os.getenv('FCM_PROJECT') or 'hebreo-alef'
+              project = os.getenv('FCM_PROJECT')
+              if project != 'hebreo-alef':
+                  raise SystemExit('Check the FCM_PROJECT repository variable')
               validate(json.loads(raw), project, True)
           except Exception:
               raise SystemExit('Missing or invalid Firebase Android configuration') from None

@@ -6,12 +6,10 @@ test "${#pin}" = 60
 sed "s|PUBLICATION_PIN|$pin|" ../Delivery.java >build/alef/java/Delivery.java
 sed '/super.onCreate(b);/a\  Push.subscribe(this);' ../Main.java >build/alef/java/Main.java
 sed 's/if(!navigator.onLine){/if(false){/' ../../movil/Hebreo-Alef.html >build/alef/assets/index.html
+if [[ ${1:-debug} == debug ]]; then python3 test_config.py; fi
+python3 check_config.py "${1:-debug}"
 python3 - <<'PY'
 from pathlib import Path
-import json,os
-cfg=json.loads(Path('google-services.json').read_text())
-if os.getenv('FCM_PROJECT') != cfg['project_info']['project_id']:
-    raise SystemExit('Firebase project mismatch')
 manifest=Path('../AndroidManifest.xml').read_text().replace(' package="app.alef.study"','')
 manifest=manifest.replace('</application>','''
   <service android:name=".Push" android:exported="false">
